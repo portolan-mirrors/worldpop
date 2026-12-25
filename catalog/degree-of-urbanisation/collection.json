@@ -1983,8 +1983,8 @@
       ],
       "title": "Degree of Urbanisation (GRID L2), 2025: global overview built by this mirror",
       "description": "An 8-bit RGBA picture of WorldPop's 2025 GRID L2 rasters of every country, reprojected from Mollweide with nearest-neighbour, in the legend colours of the default style, with alpha 0 where the source has no data. Built by tools/make_overview.py. Its pixels are colours, not counts: use the rasters for analysis.",
-      "file:size": 23947834,
-      "file:checksum": "12204d8ec62cb542b4b83c5dd72d75e5edceb39c6f7906eb05aa52bdfb68bdfb0793",
+      "file:size": 23949096,
+      "file:checksum": "1220e7624ad8038efbe76e3c44b11d3250b7b98aca6dab33e121863af73fbc9c0bd3",
       "datetime": "2025-01-01T00:00:00Z",
       "proj:code": "EPSG:4326",
       "proj:shape": [

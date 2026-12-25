@@ -23,7 +23,7 @@ WHERE "worldpop:iso3" = 'KEN' AND "worldpop:year" = 2025;
 
 ## Known limitations
 
-- The files are tiled GeoTIFFs, not COGs, on a server without range reads: a reader fetches the whole file (up to several GB for the largest countries).
+- The files are tiled GeoTIFFs, not COGs, on a server without range reads: a reader fetches the whole file (the largest, United States, is 1.5 GB per year).
 - R2025A is an "alpha version" that "may change over the coming year" (release statement).
 - The grid differs from WorldPop's older Global1 (2000-2020) grid, so cells do not line up across the two (release statement).
 

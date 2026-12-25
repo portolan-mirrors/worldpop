@@ -33,7 +33,7 @@ with tempfile.NamedTemporaryFile(suffix=".tif") as tmp:
 ## Quirks
 
 - The 1 km and 100 m grids nest (ten 100 m cells per 1 km cell side), but the 1 km files' extent can be a little larger than the 100 m ones.
-- Most items have no upstream statistics, so their `data` asset has none.
+- 13 of the 3,856 items have no upstream statistics, so their `data` asset has none; the others carry WorldPop's `statistics`.
 
 ## Related collections
 

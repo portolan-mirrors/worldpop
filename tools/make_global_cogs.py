@@ -49,7 +49,7 @@ def convert(src: Path, dst: Path) -> None:
     subprocess.run(["gdal_translate", "-q", "-of", "COG", "-co", "COMPRESS=DEFLATE",
                     "-co", "LEVEL=9", "-co", "BLOCKSIZE=512",
                     "-co", "OVERVIEWS=IGNORE_EXISTING", "-co", "RESAMPLING=AVERAGE",
-                    "-co", "NUM_THREADS=ALL_CPUS", "-co", "STATISTICS=NO",
+                    "-co", "NUM_THREADS=ALL_CPUS", "-co", "STATISTICS=YES",
                     str(src), str(dst)], check=True)
     from rio_cogeo.cogeo import cog_validate
     ok, errors, _ = cog_validate(str(dst))

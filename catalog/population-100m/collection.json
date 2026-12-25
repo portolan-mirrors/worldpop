@@ -1926,8 +1926,8 @@
       ],
       "title": "Population per 1 km cell, 2025: global overview built by this mirror",
       "description": "An 8-bit RGBA picture of WorldPop's 2025 global population mosaic (1 km), in the legend colours of the default style, with alpha 0 where the source has no data. Built by tools/make_overview.py. Its pixels are colours, not counts: use the rasters for analysis.",
-      "file:size": 50228016,
-      "file:checksum": "12205264cc3b443acf29d34e63ea05741f68bd2cbb8ea72e98549ea26e5b5aac76b5",
+      "file:size": 50229276,
+      "file:checksum": "122087ad4f089044d1e53a661192d065c9bfc8e037b335f55bdb44380acbd61392c7",
       "datetime": "2025-01-01T00:00:00Z",
       "proj:code": "EPSG:4326",
       "proj:shape": [

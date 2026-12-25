@@ -19,7 +19,7 @@ FROM (SELECT to_json(assets)::MAP(VARCHAR, JSON) AS assets
 
 ## Quirks
 
-- 64 of the 3855 items have no `total_female` or `total_male`, and 2 more lack some other band; check for NULL asset structs.
+- Of the 3,855 items, 64 have no `total_female` or `total_male` and 2 lack some age band (NRU, SMR): WorldPop's API does not list those files, or the server no longer has them ("Missing files" in the root agent guide). Check for NULL asset structs.
 - `archive` repeats the bands in one ZIP; it is the cheapest way to fetch a whole item (one request), but it cannot be read in place.
 
 ## Related collections

@@ -80,7 +80,7 @@ def write_rgba(out_tif: Path, strips) -> None:
     subprocess.run(["gdal_translate", "-q", "-of", "COG", "-co", "COMPRESS=DEFLATE",
                     "-co", "LEVEL=9", "-co", "BLOCKSIZE=512", "-co", "RESAMPLING=NEAREST",
                     "-co", "OVERVIEWS=IGNORE_EXISTING", "-co", "NUM_THREADS=ALL_CPUS",
-                    str(raw), str(out_tif)], check=True)
+                    "-co", "STATISTICS=YES", str(raw), str(out_tif)], check=True)
     raw.unlink()
 
 

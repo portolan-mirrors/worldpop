@@ -973,8 +973,8 @@
       ],
       "title": "Children under five per 1 km cell, 2025: global overview built by this mirror",
       "description": "An 8-bit RGBA picture of the sum of WorldPop's 2025 global mosaics for total ages 0-12 months and 1-4 years (1 km), in the legend colours of the default style, with alpha 0 where the source has no data. Built by tools/make_overview.py. Its pixels are colours, not counts: use the rasters for analysis.",
-      "file:size": 46841986,
-      "file:checksum": "1220ce4f38d5a59afffcd2f3619c9d7b8880fbdb434774f38226b284c4a271d60aba",
+      "file:size": 46843248,
+      "file:checksum": "1220fdbe9201f1aeef9c493d75adeada6ab039aa3921e3bd71bfb5dc5b28e949df8c",
       "datetime": "2025-01-01T00:00:00Z",
       "proj:code": "EPSG:4326",
       "proj:shape": [

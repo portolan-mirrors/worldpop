@@ -406,6 +406,9 @@ def doc_asset(key: str, state: dict) -> dict | None:
             "description": desc, **file_fields(info)}
 
 
+SEX_TOTALS = {"total_female", "total_male"}
+
+
 def item_assets(cid: str, sample_items: list[dict]) -> dict:
     out = {}
     for it in sample_items:
@@ -548,7 +551,7 @@ def root_catalog(state: dict) -> dict:
             {"rel": "license", "href": LICENSE_URL, "type": "text/html", "title": "CC BY 4.0"},
             *[{"rel": "child", "href": f"./{cid}/collection.json", "type": "application/json",
                "title": docs.collection_meta(cid)["title"]} for cid in COLLECTIONS],
-            {"rel": "related", "href": docs.WORLDPOP_H3, "type": "text/html",
+            {"rel": "related", "href": docs.WORLDPOP_H3, "type": "application/json",
              "title": "worldpop-h3: WorldPop 2025 totals on an H3 grid (another registry catalog)"},
             *nav_links("catalog.json"),
         ],
@@ -634,14 +637,24 @@ def build(from_published: bool = False) -> dict:
         keys = set().union(*(it["assets"] for it in all_items)) - {"archive"}
         docs.FACTS[cid] = {
             "items": len(all_items),
+            # Only where the collection has sex totals at all (the 1 km one has none).
             "no_sex_totals": sum(1 for it in all_items
-                                 if not {"total_female", "total_male"} <= set(it["assets"])),
+                                 if SEX_TOTALS <= keys and not SEX_TOTALS <= set(it["assets"])),
             "other_gaps": sum(1 for it in all_items
-                              if {"total_female", "total_male"} <= set(it["assets"])
-                              and not keys <= set(it["assets"])),
+                              if not (keys - SEX_TOTALS) <= set(it["assets"])),
+            "other_gap_isos": sorted({it["properties"]["worldpop:iso3"] for it in all_items
+                                      if not (keys - SEX_TOTALS) <= set(it["assets"])}),
             "max_band_bytes": max((a.get("file:size", 0) for it in all_items
                                    for k, a in it["assets"].items() if k != "archive"), default=0),
+            "no_stats": sum(1 for it in all_items
+                            if "data" in it["assets"] and not it["assets"]["data"].get("statistics")),
         }
+        biggest = max(all_items, key=lambda it: max((a.get("file:size", 0) for k, a in it["assets"].items()
+                                                     if k != "archive"), default=0), default=None)
+        if biggest:
+            iso3 = biggest["properties"]["worldpop:iso3"]
+            docs.FACTS[cid]["max_band_iso"] = next(
+                (name for i, name, _n in countries if i == iso3), iso3)
         rwa = next((it for it in all_items if it["properties"]["worldpop:iso3"] == "RWA" and it["properties"]["worldpop:year"] == 2025), None)
         if rwa and {"total_00", "total_01"} <= set(rwa["assets"]):
             docs.FACTS[cid]["rwa_u5_bytes"] = sum(rwa["assets"][k]["file:size"]

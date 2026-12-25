@@ -23,7 +23,7 @@ WHERE "worldpop:iso3" = 'GHA' AND "worldpop:year" = 2020;
 ## Known limitations
 
 - No checksums (about 340 GB): sizes come from HTTP HEAD requests.
-- A few items have fewer than 60 bands: WorldPop's API lists files that the server does not have, and this catalog drops them (see the root agent guide).
+- Of the 3,856 items, 16 lack some age band (NIU): WorldPop's API does not list those files, or the server no longer has them ("Missing files" in the root agent guide). Check for NULL asset structs.
 
 ## Files
 

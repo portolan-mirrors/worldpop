@@ -47,7 +47,11 @@ STYLE_TITLE = {
 ITEM_ASSET_TITLES = {"data": "Population count", "archive": "All bands of this item (ZIP)",
                      "grid_l1": "GRID Level 1 classes", "grid_l2": "GRID Level 2 classes",
                      "entities": "Settlement entities (ZIP)",
-                     "statistics": "Population per class (ZIP)"}
+                     "statistics": "Population per class (ZIP)",
+                     "source": "WorldPop's original global mosaic (GeoTIFF on data.worldpop.org)"}
+# Release statement, Table 1: "not modelled due to classification as uninhabited
+# or with static population totals".
+TABLE1_NOT_MODELLED = ["ATF", "BVT", "CPT", "HMD", "IOT", "SGS", "SPR", "UMI", "VAT"]
 THUMB_DESC = {
     "population-100m": "The Nile delta and Cairo: the 2025 population overview over Esri World Light Gray.",
     "population-1km": "India and Bangladesh: the 2025 population overview over Esri World Light Gray.",
@@ -392,7 +396,8 @@ def _readme_pop100(coll, countries):
         "## Known limitations",
         "",
         "- The files are tiled GeoTIFFs, not COGs, on a server without range reads: a reader "
-        "fetches the whole file (up to several GB for the largest countries).",
+        f"fetches the whole file (the largest, {FACTS.get('population-100m', {}).get('max_band_iso', 'one country')}, "
+        f"is {FACTS.get('population-100m', {}).get('max_band_bytes', 0) / 1e9:.1f} GB per year).",
         "- R2025A is an \"alpha version\" that \"may change over the coming year\" (release statement).",
         "- The grid differs from WorldPop's older Global1 (2000-2020) grid, so cells do not line "
         "up across the two (release statement).",
@@ -482,8 +487,7 @@ def _readme_as1k(coll, countries):
         "## Known limitations",
         "",
         "- No checksums (about 340 GB): sizes come from HTTP HEAD requests.",
-        "- A few items have fewer than 60 bands: WorldPop's API lists files that the server "
-        "does not have, and this catalog drops them (see the root agent guide).",
+        *gaps_line("age-sex-1km"),
         "",
     ]
 
@@ -627,13 +631,28 @@ def download_line() -> list[str]:
             "mirror ran it in December 2026, it printed `Gasabo, 2025, under five: 132,506`."]
 
 
+def stats_line(cid: str) -> list[str]:
+    f = FACTS.get(cid, {})
+    if not f.get("no_stats"):
+        return []
+    return [f"- {f['no_stats']} of the {f['items']:,} items have no upstream statistics, so "
+            "their `data` asset has none; the others carry WorldPop's `statistics`."]
+
+
 def gaps_line(cid: str) -> list[str]:
     f = FACTS.get(cid, {})
     if not f.get("no_sex_totals") and not f.get("other_gaps"):
         return []
-    return [f"- {f['no_sex_totals']} of the {f['items']} items have no `total_female` or "
-            f"`total_male`, and {f['other_gaps']} more lack some other band; check for NULL "
-            "asset structs."]
+    parts = []
+    if f.get("no_sex_totals"):
+        parts.append(f"{f['no_sex_totals']} have no `total_female` or `total_male`")
+    if f.get("other_gaps"):
+        isos = f.get("other_gap_isos", [])
+        where = f" ({', '.join(isos)})" if 0 < len(isos) <= 5 else ""
+        parts.append(f"{f['other_gaps']} lack some age band{where}")
+    return [f"- Of the {f['items']:,} items, {' and '.join(parts)}: WorldPop's API does not list "
+            "those files, or the server no longer has them (\"Missing files\" in the root agent "
+            "guide). Check for NULL asset structs."]
 
 
 def collection_agents(cid: str, coll: dict) -> str:
@@ -719,7 +738,7 @@ def _agents_pop1k():
         "",
         "- The 1 km and 100 m grids nest (ten 100 m cells per 1 km cell side), but the 1 km "
         "files' extent can be a little larger than the 100 m ones.",
-        "- Most items have no upstream statistics, so their `data` asset has none.",
+        *stats_line("population-1km"),
         "",
     ]
 
@@ -1019,6 +1038,10 @@ def root_readme(state: dict, report: dict) -> str:
 
 def root_agents(state: dict, report: dict) -> str:
     dropped = len(report["dropped_assets"])
+    empty = sorted(iso for iso in state["api"] if not state["items"].get(iso))
+    in_table = [iso for iso in TABLE1_NOT_MODELLED if iso in empty]
+    no_coll = [iso for iso in TABLE1_NOT_MODELLED if iso not in state["api"]]
+    others = [iso for iso in empty if iso not in TABLE1_NOT_MODELLED]
     return "\n".join([
         "# Agent guide: WorldPop R2025A",
         "",
@@ -1058,8 +1081,12 @@ def root_agents(state: dict, report: dict) -> str:
         "(`file:checksum`); the age and sex rasters carry `file:size` only.",
         "- **Missing files.** WorldPop's STAC lists some files that the server answers with 404; "
         f"this build dropped {dropped} such assets. The 404 list is in the sync state.",
-        "- **Not modelled.** The release statement's Table 1 lists nine uninhabited or static "
-        "territories (for example ATF, BVT, HMD, VAT); their API collections have no items.",
+        "- **Not modelled.** The release statement's Table 1 lists "
+        f"{len(TABLE1_NOT_MODELLED)} territories WorldPop did not model (uninhabited or with "
+        f"static totals). {len(in_table)} of them have an API collection with no items "
+        f"({', '.join(in_table) or 'none'})"
+        + (f"; {', '.join(no_coll)} have no API collection" if no_coll else "") + "."
+        + (f" Other empty API collections: {', '.join(others)}." if others else ""),
         "",
         "## Use with care",
         "",

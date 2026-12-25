@@ -28,7 +28,7 @@ GROUP BY collection ORDER BY collection;
 - **Access.** data.worldpop.org answers a Range request with the whole file and sends no CORS headers (checked by this mirror with curl, December 2026). GDAL's `/vsicurl/` fails on such files with "Range downloading not supported by this server": download them first. Only the `global-population-1km` COGs can be read in place.
 - **Checksums.** WorldPop's ETag is Apache's inode-size-mtime string, not a hash. This mirror downloaded the population and urbanisation files to record sha256 (`file:checksum`); the age and sex rasters carry `file:size` only.
 - **Missing files.** WorldPop's STAC lists some files that the server answers with 404; this build dropped 0 such assets. The 404 list is in the sync state.
-- **Not modelled.** The release statement's Table 1 lists nine uninhabited or static territories (for example ATF, BVT, HMD, VAT); their API collections have no items.
+- **Not modelled.** The release statement's Table 1 lists 9 territories WorldPop did not model (uninhabited or with static totals). 7 of them have an API collection with no items (ATF, BVT, HMD, IOT, SGS, UMI, VAT); CPT, SPR have no API collection.
 
 ## Use with care
 

@@ -89,7 +89,7 @@
     {
       "rel": "related",
       "href": "https://parquetry.geomermaids.com/worldpop/catalog/catalog.json",
-      "type": "text/html",
+      "type": "application/json",
       "title": "worldpop-h3: WorldPop 2025 totals on an H3 grid (another registry catalog)"
     },
     {
