@@ -53,7 +53,10 @@ inside a geoBoundaries polygon.
 4. If anything changed, it rebuilds the overviews whose 2025 input changed, regenerates the tree,
    runs the gates, publishes the catalog and then the state, and commits the tracked files in a
    second job without cloud credentials. A week with no change publishes nothing.
-5. A new WorldPop release folder, or files in the R2025A `global/` folders (empty when this mirror
+5. A listing that drops or duplicates something the mirror has (a country, a country's
+   product and year, a Hub band) stops the run before anything changes and opens the failure
+   issue; a person checks it and reruns the workflow with `accept_changes`.
+6. A new WorldPop release folder, or files in the R2025A `global/` folders (empty when this mirror
    was built), opens an issue for a person to review. New products are never added on their own.
 
 It publishes with the portolan-mirrors OIDC role, so the repository holds no secrets.

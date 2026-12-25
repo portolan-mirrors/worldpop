@@ -71,9 +71,10 @@ collection's `last_modified` with the state, re-harvests the countries that
 changed, checks their files with HEAD, re-hashes changed files within a
 budget, re-converts a changed global mosaic, and rebuilds the tree. New
 WorldPop releases or products are reported in an issue and never added
-automatically, and nothing upstream stops listing is deleted automatically:
-it is kept, marked in the state, and reported every run until a person
-decides. Be polite to WorldPop's server: it answers 503 under load, so
+automatically. A listing that drops a country, a product-year or a Hub band,
+or lists one twice, stops the sync before anything changes (its log has
+ANOMALY lines, and the failure issue opens): check it on WorldPop's side,
+then run the workflow with `accept_changes`. Be polite to WorldPop's server: it answers 503 under load, so
 keep `--workers` at 4 or fewer.
 
 ### Publishing
