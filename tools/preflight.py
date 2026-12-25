@@ -10,7 +10,9 @@ tools/publish.py calls ``problems()`` before any upload, dry run included:
 * every local file a collection or global item declares (items.parquet,
   overview.tif, thumbnail.png, the style, the global COGs) matches the
   declared size and sha256. A tree built from the published state has no
-  local overview or COG, which is fine: nothing is uploaded for them.
+  local overview or COG, which is fine: nothing is uploaded for them, and
+  the state records them as published. Every other local asset (index,
+  style, thumbnail) must be on disk.
 
     python tools/preflight.py      # prints the problems, exits 1 if any
 """
@@ -26,7 +28,10 @@ from common import CATALOG, STATE_FILE, load_state, multihash, sha256_file  # no
 REQUIRED_ASSETS = ("items", "overview")
 
 
-def check_local(owner: str, base: Path, assets: dict, out: list[str]) -> None:
+def check_local(owner: str, base: Path, assets: dict, out: list[str],
+                hosted: set[str] = frozenset()) -> None:
+    """``hosted``: checksums of rasters the published state records, which a
+    tree rebuilt from that state may lack on disk."""
     for key, asset in assets.items():
         href = asset.get("href", "")
         if not isinstance(href, str) or not href.strip():
@@ -36,6 +41,8 @@ def check_local(owner: str, base: Path, assets: dict, out: list[str]) -> None:
             continue
         local = (base / href).resolve()
         if not local.exists():
+            if not (href.endswith(".tif") and asset.get("file:checksum") in hosted):
+                out.append(f"{owner}: {href} is declared but not on disk")
             continue
         if not local.is_file():
             out.append(f"{owner}: the {key} asset points at {href}, which is not a file")
@@ -68,10 +75,17 @@ def problems(base: Path = CATALOG, state_dir: Path | None = None) -> list[str]:
     for d in sorted(p for p in base.iterdir() if p.is_dir() and not p.name.startswith(("_", "."))):
         if d.resolve() not in linked:
             out.append(f"{d.name}/ is not a child of the root; rebuild the tree")
+    hosted: set[str] = set()
     if state_dir is not None and STATE_FILE.exists():
-        pending = load_state().get("pending")
+        state = load_state()
+        pending = state.get("pending")
         if pending:
             out.append(f"the state still waits for {len(pending)} countries; finish tools/sync.py")
+        if state.get("build") != "complete":
+            out.append("the state is from a sync that did not finish building; rerun tools/sync.py")
+        hosted = {multihash(o["sha256"]) for o in state.get("overviews", {}).values() if o.get("sha256")}
+        hosted |= {multihash(g["cog"]["sha256"]) for g in state.get("global", {}).values()
+                   if g.get("cog", {}).get("sha256")}
     for href in children:
         cpath = (base / href).resolve()
         if not cpath.exists():
@@ -88,7 +102,7 @@ def problems(base: Path = CATALOG, state_dir: Path | None = None) -> list[str]:
             key = {"overview.tif": "overview", "thumbnail.png": "thumbnail"}[name]
             if (cpath.parent / name).exists() and assets.get(key, {}).get("href") != f"./{name}":
                 out.append(f"{coll['id']}: {name} is on disk but no {key} asset names it")
-        check_local(coll["id"], cpath.parent, assets, out)
+        check_local(coll["id"], cpath.parent, assets, out, hosted)
         # Items with hosted data (the global COGs).
         for tif in cpath.parent.glob("*/*.tif"):
             item_path = tif.parent / f"{tif.parent.name}.json"
@@ -96,7 +110,7 @@ def problems(base: Path = CATALOG, state_dir: Path | None = None) -> list[str]:
                 out.append(f"{coll['id']}: {tif.relative_to(base)} has no item")
                 continue
             item = json.loads(item_path.read_text())
-            check_local(item["id"], tif.parent, item.get("assets", {}), out)
+            check_local(item["id"], tif.parent, item.get("assets", {}), out, hosted)
     return out
 
 

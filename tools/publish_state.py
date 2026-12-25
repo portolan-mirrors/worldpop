@@ -32,6 +32,8 @@ def main() -> int:
     state = load_state()
     if state.get("pending"):
         sys.exit(f"{len(state['pending'])} countries still pending; finish the sync first")
+    if state.get("build") != "complete":
+        sys.exit("the state is from a sync that did not finish building; rerun tools/sync.py")
     if not state.get("synced"):
         sys.exit("the state has no sync time")
     config = publish.load_config()

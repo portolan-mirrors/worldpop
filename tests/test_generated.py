@@ -7,8 +7,10 @@ no items: PORTO-CORE-017, rashid PTL-COL-001) is exempt from the index rule.
 This catalog has none today, but the exemption is encoded so a future one
 does not fail here for the wrong reason.
 
-Also checks that every country collection has one subcatalog per country in
-the state and that every item link of a subcatalog has its file.
+Also checks the tree against the state it was built from, independently of
+the generator: each country collection holds exactly the state's records of
+that product that have at least one file upstream, one subcatalog per
+country; and every item is linked exactly once, by a link that resolves.
 """
 import json
 import sys
@@ -16,11 +18,37 @@ from pathlib import Path
 
 import pyarrow.parquet as pq
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
+from common import PRODUCTS, STATE_FILE, load_state  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 CATALOG = ROOT / "catalog"
 REQUIRED = {"id", "stac_version", "assets", "bbox", "geometry", "collection"}
 
 failures = []
+state = load_state() if STATE_FILE.exists() else None
+if state is None:
+    failures.append(f"no {STATE_FILE}: build the tree first (tools/build_catalog.py --from-published)")
+
+
+def usable(href: str) -> bool:
+    info = state["files"].get(href) or {}
+    return bool(info.get("size")) and info.get("status") != 404
+
+
+def expected(cid: str) -> tuple[set[str], set[str]] | None:
+    """Item ids and country folders the state calls for, or None (global)."""
+    if state is None or cid not in PRODUCTS:
+        return None
+    ids, isos = set(), set()
+    for iso, recs in state["items"].items():
+        for rec in recs:
+            if rec["product"] == cid and any(usable(a["href"]) for a in rec["assets"].values()):
+                ids.add(rec["id"])
+                isos.add(iso.lower())
+    return ids, isos
+
+
 root = json.loads((CATALOG / "catalog.json").read_text())
 children = [link["href"] for link in root["links"] if link["rel"] == "child"]
 if not children:
@@ -59,17 +87,29 @@ for href in children:
     ids = set(table.column("id").to_pylist())
     if ids != {p.stem for p in items}:
         failures.append(f"{cid}: items.parquet ids differ from the item files")
-    linked = 0
-    for sub in [link["href"] for link in coll["links"] if link["rel"] == "child"]:
+    want = expected(cid)
+    subs = [link["href"] for link in coll["links"] if link["rel"] == "child"]
+    if want is not None:
+        if ids != want[0]:
+            failures.append(f"{cid}: {len(want[0] - ids)} items of the state are missing, "
+                            f"{len(ids - want[0])} are not in the state")
+        folders = {Path(sub).parent.name for sub in subs}
+        if folders != want[1]:
+            failures.append(f"{cid}: country subcatalogs {sorted(folders ^ want[1])[:5]} differ from the state")
+    linked = []
+    for sub in subs:
         cat = json.loads((cdir / sub).read_text())
         for link in cat["links"]:
             if link["rel"] == "item":
-                linked += 1
-                if not ((cdir / sub).parent / link["href"]).exists():
+                target = ((cdir / sub).parent / link["href"]).resolve()
+                linked.append(target)
+                if not target.exists():
                     failures.append(f"{cid}: {sub} links a missing item {link['href']}")
-    linked += sum(1 for link in coll["links"] if link["rel"] == "item")
-    if linked != len(items):
-        failures.append(f"{cid}: {linked} item links for {len(items)} item files")
+    linked += [(cdir / link["href"]).resolve() for link in coll["links"] if link["rel"] == "item"]
+    if len(linked) != len(set(linked)):
+        failures.append(f"{cid}: {len(linked) - len(set(linked))} duplicate item links")
+    if set(linked) != {p.resolve() for p in items}:
+        failures.append(f"{cid}: the item links and the item files differ")
     print(f"{cid}: {len(items)} items, index ok")
 
 for f in failures:

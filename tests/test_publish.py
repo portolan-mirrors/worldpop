@@ -139,7 +139,11 @@ with tempfile.TemporaryDirectory() as tmp:
     check(not is_unchanged(upload, {"other": (5, digest)}), "key mismatch")
     check(not is_unchanged(upload, {"k": (5, "0" * 32)}), "etag differs")
     check(not is_unchanged(upload, {"k": (9, digest)}), "size differs")
-    check(is_unchanged(upload, {"k": (5, "abc-2")}), "multipart: size only")
+    check(not is_unchanged(upload, {"k": (5, "abc-2")}), "multipart without sha256: changed")
+    check(not is_unchanged(upload, {"k": (5, "abc-2", "0" * 64)}),
+          "multipart, equal size, other sha256: changed")
+    check(is_unchanged(upload, {"k": (5, "abc-2", hashlib.sha256(upload.local.read_bytes()).hexdigest())}),
+          "multipart with the same sha256: unchanged")
 
 # --- the sentinel guard ------------------------------------------------
 check(

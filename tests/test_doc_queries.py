@@ -7,7 +7,9 @@ from the Markdown. SQL runs in DuckDB (with httpfs), Python in a subprocess
 with this interpreter. A fence preceded by ``<!-- no-rows -->`` may return no
 rows. The country guides share one query shape, so the first country guide
 of each collection runs, and its query must return exactly the items of that
-country.
+country. A country guide is built with upstream values, so only its SQL runs,
+and only when it matches the generator's template exactly. Python runs with
+no cloud credentials in its environment.
 
     python tests/test_doc_queries.py                     # against the published URLs
     DOCS_BASE=catalog python tests/test_doc_queries.py   # before publishing
@@ -67,9 +69,18 @@ def run_sql(code: str) -> list:
     return result
 
 
+COUNTRY_SQL = re.compile(
+    r'SELECT "worldpop:year" AS year, id, assets\.[A-Za-z0-9_]+\.href AS href\n'
+    r"FROM read_parquet\('[^'\n]+/items\.parquet'\)\n"
+    r"WHERE \"worldpop:iso3\" = '[A-Z]{3}'\n"
+    r"ORDER BY year;\n")
+
+
 def run_python(code: str) -> int:
-    env = dict(os.environ, AWS_PROFILE="no-such-profile", AWS_CONFIG_FILE=os.devnull,
-               AWS_SHARED_CREDENTIALS_FILE=os.devnull, AWS_NO_SIGN_REQUEST="YES")
+    env = {k: v for k, v in os.environ.items()
+           if not k.startswith(("AWS_", "ACTIONS_ID_TOKEN", "GITHUB_TOKEN", "GH_TOKEN"))}
+    env.update(AWS_CONFIG_FILE=os.devnull, AWS_SHARED_CREDENTIALS_FILE=os.devnull,
+               AWS_NO_SIGN_REQUEST="YES")
     proc = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, env=env,
                           timeout=900)
     if proc.returncode != 0:
@@ -84,6 +95,10 @@ for path in docs():
     for m in FENCE.finditer(text):
         allow_empty, lang, code = bool(m.group(1)), m.group(2), localize(m.group(3), m.group(2))
         where = f"{path.relative_to(ROOT)} ({lang}, line {text[:m.start()].count(chr(10)) + 1})"
+        if country_items(path) is not None:
+            if lang != "sql" or not COUNTRY_SQL.fullmatch(m.group(3)):
+                failures.append(f"{where}: a country guide fence that is not the template query")
+                continue
         print(f"run {where}")
         ran += 1
         try:

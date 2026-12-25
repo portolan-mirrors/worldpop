@@ -12,6 +12,8 @@ from the state at build time. Sources:
 """
 from __future__ import annotations
 
+import re
+
 from common import (API, CENSUS_SOURCES, GLOBAL, HOSTING, LICENSE_URL, PRODUCTS, PUBLIC,
                     RELEASE_STATEMENT, REPO)
 
@@ -283,7 +285,7 @@ hrefs = duckdb.sql(f"""
     SELECT assets.total_00.href, assets.total_01.href
     FROM read_parquet('{{items}}')
     WHERE "worldpop:iso3" = '{iso}' AND "worldpop:year" = 2025
-""").fetchone()
+""").fetchall()[0]
 
 # geoBoundaries ADM2 (gbOpen, CC BY 4.0) for the district polygon.
 adm2 = json.load(urllib.request.urlopen(
@@ -620,10 +622,12 @@ def _agents_pop100():
         "```",
         "",
         "```bash",
-        "# Download one file and sum it with GDAL (Malta, 2020).",
+        "# Download one file and print its population total (Malta, 2020).",
+        "# The nodata cells (-99999) are masked, so the sum counts people only.",
         "curl -sO https://data.worldpop.org/GIS/Population/Global_2015_2030/R2025A/2020/MLT/v1/100m/"
         "constrained/mlt_pop_2020_CN_100m_R2025A_v1.tif",
-        "gdalinfo -stats mlt_pop_2020_CN_100m_R2025A_v1.tif | grep -E 'MEAN|Size is'",
+        "python -c \"import rasterio; print(round(float(rasterio.open('mlt_pop_2020_CN_100m_R2025A_v1.tif')"
+        ".read(1, masked=True).sum())))\"",
         "```",
         "",
         "## Quirks",
@@ -650,7 +654,7 @@ def _agents_pop1k():
         "import tempfile, urllib.request, duckdb, rasterio",
         f"items = \"{items_url('population-1km')}\"",
         "href = duckdb.sql(f\"\"\"SELECT assets.data.href FROM read_parquet('{items}')",
-        "    WHERE \"worldpop:iso3\" = 'NPL' AND \"worldpop:year\" = 2025\"\"\").fetchone()[0]",
+        "    WHERE \"worldpop:iso3\" = 'NPL' AND \"worldpop:year\" = 2025\"\"\").fetchall()[0][0]",
         "with tempfile.NamedTemporaryFile(suffix=\".tif\") as tmp:",
         "    tmp.write(urllib.request.urlopen(href).read()); tmp.flush()",
         "    with rasterio.open(tmp.name) as ds:",
@@ -744,7 +748,7 @@ def _agents_dug():
         "import tempfile, urllib.request, duckdb, numpy as np, rasterio",
         f"items = \"{items_url('degree-of-urbanisation')}\"",
         "href = duckdb.sql(f\"\"\"SELECT assets.grid_l2.href FROM read_parquet('{items}')",
-        "    WHERE \"worldpop:iso3\" = 'KEN' AND \"worldpop:year\" = 2025\"\"\").fetchone()[0]",
+        "    WHERE \"worldpop:iso3\" = 'KEN' AND \"worldpop:year\" = 2025\"\"\").fetchall()[0][0]",
         "with tempfile.NamedTemporaryFile(suffix=\".tif\") as tmp:",
         "    tmp.write(urllib.request.urlopen(href).read()); tmp.flush()",
         "    with rasterio.open(tmp.name) as ds:",
@@ -812,8 +816,8 @@ def _agents_asglobal():
         "```sql",
         "-- Bytes to download for one full year of bands",
         "SELECT \"worldpop:year\" AS year,",
-        "       list_sum([v.\"file:size\" FOR v IN map_values(to_json(assets)::MAP(VARCHAR, "
-        "STRUCT(\"file:size\" BIGINT)))]) AS bytes",
+        "       list_sum([CAST(v->>'$.\"file:size\"' AS BIGINT)",
+        "                 FOR v IN map_values(to_json(assets)::MAP(VARCHAR, JSON))]) AS bytes",
         f"FROM read_parquet('{items_url('age-sex-global-1km')}')",
         "ORDER BY year LIMIT 3;",
         "```",
@@ -834,7 +838,16 @@ _AGENTS_BODY = {"population-100m": _agents_pop100, "population-1km": _agents_pop
 
 # --------------------------------------------------------- country docs
 
+def md_text(s: str) -> str:
+    """Upstream text made inert in Markdown: no links, code, HTML or emphasis."""
+    return re.sub(r"([\\`*_{}\[\]<>()#|!])", r"\\\1", str(s))
+
+
 def country_docs(cid: str, iso: str, country: str, items: list[dict]) -> tuple[str, str]:
+    # The country name comes from WorldPop's API: escape it, and keep it out
+    # of every code block. Code blocks hold only the ISO3 code and asset keys,
+    # which upstream.normalize checks against strict patterns.
+    country = md_text(country)
     p = PRODUCTS[cid]
     years = sorted(it["properties"]["worldpop:year"] for it in items)
     rel_json = f"{cid}/{iso.lower()}/catalog.json"
@@ -858,7 +871,7 @@ def country_docs(cid: str, iso: str, country: str, items: list[dict]) -> tuple[s
         "",
         f"[{country} in the WorldPop STAC API]({API}/collections/{iso})",
     ])
-    key = next(iter(first["assets"]))
+    key = min(first["assets"], key=lambda k: (k != "data", k == "archive", k))
     agents = "\n".join([
         f"# Agent guide: {country} ({iso}), {p['short']}",
         "",

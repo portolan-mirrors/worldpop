@@ -64,9 +64,19 @@ It publishes with the portolan-mirrors OIDC role, so the repository holds no sec
 
 See [AGENTS.md](AGENTS.md) for the layout, the state, the gates and how to publish by hand.
 
+From a clean checkout, the tree is rebuilt from the published state. That
+state names the global COGs and overviews but does not download them, so run
+the gates with `CI_LIGHT=1`, as CI does (it exempts data hrefs from the link
+check):
+
 ```bash
-python3 -m venv .venv && .venv/bin/pip install -r requirements.txt 'rashid>=0.5.2,<0.6.0'
-.venv/bin/python tools/build_catalog.py --from-published   # rebuild the tree
-.venv/bin/python tests/run_all.py                           # gates
-.venv/bin/python tools/sync.py --dry-run                    # what the next sync would do
+python3 -m venv .venv && . .venv/bin/activate
+pip install -r requirements.txt 'rashid>=0.5.2,<0.6.0' pyflakes
+npm install --global stac-node-validator@2.0.0
+python tools/build_catalog.py --from-published   # rebuild the tree
+CI_LIGHT=1 python tests/run_all.py               # gates
+python tools/sync.py --from-published --dry-run  # what the next sync would do
 ```
+
+The full local checks (link check on every file, preflight on the COGs and
+overviews) need a tree built by `tools/sync.py`, which writes those files.

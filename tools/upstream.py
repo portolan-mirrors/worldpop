@@ -13,15 +13,19 @@ Concurrency is the caller's choice; keep it at a handful of workers.
 from __future__ import annotations
 
 import hashlib
+import json
 import re
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from html.parser import HTMLParser
+from pathlib import Path
 
 import requests
 
-from common import API, DATA, USER_AGENT, product_of
+from common import API, DATA, RELEASE, USER_AGENT, YEARS, product_of
+
+_ISO3 = re.compile(r"^[A-Z]{3}$")
 
 _local = threading.local()
 ATTEMPTS = 7
@@ -91,6 +95,31 @@ def head(href: str) -> dict:
         return _retry(go)
     except requests.HTTPError:
         return {"status": 404}
+
+
+def cached(href: str, cache, etag: str | None):
+    """A cached download of ``href`` and its record, or (None, None).
+
+    A copy counts only when its ``.meta.json`` (written at download time with
+    the response's ETag and the sha256 of the bytes) names the ETag the server
+    reports now and the bytes still hash to it. Anything else is stale.
+    """
+    if not cache or not etag:
+        return None, None
+    p = Path(cache) / href.split("data.worldpop.org/", 1)[1]
+    meta = Path(str(p) + ".meta.json")
+    if not (p.exists() and meta.exists()):
+        return None, None
+    rec = json.loads(meta.read_text())
+    if rec.get("etag") != etag or rec.get("size") != p.stat().st_size:
+        return None, None
+    d = hashlib.sha256()
+    with open(p, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 22), b""):
+            d.update(chunk)
+    if d.hexdigest() != rec.get("sha256"):
+        return None, None
+    return p, {k: rec.get(k) for k in ("size", "sha256", "etag", "last_modified")}
 
 
 def fetch(href: str, dest=None) -> dict:
@@ -168,11 +197,19 @@ def _num(v):
 
 
 def normalize(feature: dict, collection_id: str) -> dict | None:
-    """The parts of one upstream item this catalog uses, or None if no product matches."""
+    """The parts of one upstream item this catalog uses, or None if it is out of scope.
+
+    In scope: a known product of the R2025A release for a year from 2015 to
+    2030, with at least one file on data.worldpop.org. Anything else (another
+    release, a new product) is left to the sync, which reports it.
+    """
     p = feature["properties"]
     cid = product_of(p.get("project"), p.get("resolution"))
-    if cid is None:
+    if cid is None or p.get("Release") != RELEASE or int(p.get("year") or 0) not in YEARS:
         return None
+    iso3 = p.get("Alpha-3 code") or collection_id
+    if not _ISO3.match(str(iso3)):
+        raise ValueError(f"{feature['id']}: unexpected country code {iso3!r}")
     is_moll = "moll" in str(p.get("projection:proj4", ""))
     origin, px = p.get("data:origin"), p.get("data:pixel_size")
     grid = None
@@ -188,15 +225,19 @@ def normalize(feature: dict, collection_id: str) -> dict | None:
         if not a["href"].startswith(DATA + "/"):
             continue  # the API's dynamic thumbnails are not files
         k = asset_key(key)
+        if not re.fullmatch(r"[a-z0-9_]+", k, re.I):
+            raise ValueError(f"{feature['id']}: unexpected asset key {key!r}")
         if k in assets:
             raise ValueError(f"{feature['id']}: two assets normalize to {k!r}")
         assets[k] = {"href": a["href"], "title": a.get("title"), "type": a.get("type"),
                      "roles": a.get("roles") or ["data"],
                      **({"description": a["description"]} if a.get("description") else {})}
+    if not assets:
+        return None
     return {
         "id": feature["id"],
         "product": cid,
-        "iso3": p.get("Alpha-3 code") or collection_id,
+        "iso3": iso3,
         "country": p.get("name"),
         "year": int(p["year"]),
         "datetime": p["datetime"],

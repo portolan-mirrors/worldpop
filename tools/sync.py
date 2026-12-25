@@ -7,15 +7,22 @@ One run:
 2. Read ``/collections`` of the WorldPop STAC API: one request with every
    country's ``last_modified``. A country whose ``last_modified`` moved, or
    that is new, is re-harvested (its items, about 80, in one or two pages).
-   At most ``--max-countries`` per run; the rest stay in ``pending`` for the
-   next run.
-3. HEAD every file of a re-harvested country, and every file the state has
-   no record of. A file whose size or ETag changed loses its sha256; files of
+   Items of another release or an unknown product are left out and reported.
+   ``--max-countries`` caps a local run; the rest stay in ``pending``, which a
+   later local run (without ``--from-published``) resumes, and neither
+   publisher accepts a state with pending countries. CI runs uncapped.
+3. HEAD every file of a re-harvested country (``--force`` re-harvests every
+   country but HEADs only files the state has no record of, unless
+   ``--recheck-files``), and every file the state has no record of. A file whose size or ETag changed loses its sha256; files of
    the hashed products (population, Degree of Urbanisation) are re-hashed by
    download, up to ``--hash-gb`` per run. The rest wait for the next run.
-4. HEAD the 16 global population mosaics and the global age and sex files
-   the WorldPop Hub lists. A changed mosaic is re-converted to a COG.
-5. Rebuild the overview whose 2025 source changed, then the whole tree.
+4. HEAD the 16 global population mosaics and every global age and sex file
+   the WorldPop Hub lists (about 960 HEADs). A changed mosaic is re-converted
+   to a COG; a change in the Hub's list or a file's size or ETag is a change.
+5. Rebuild each overview whose sources (2025 inputs, by ETag) differ from the
+   ones it was drawn from, then the whole tree. The state is marked
+   ``build: started`` until every output is written, and the publishers
+   refuse it until it says ``complete``; a run that finds ``started`` rebuilds.
 6. List WorldPop's release folders and the R2025A ``global/`` folder, and
    report anything new as a notice. New products are never added
    automatically: a person reviews them first.
@@ -25,7 +32,8 @@ work/sync/summary.json. It never uploads (tools/publish.py and
 tools/publish_state.py do, in that order).
 
     python tools/sync.py --from-published           # CI
-    python tools/sync.py --dry-run                  # report what is due, change nothing
+    python tools/sync.py --dry-run                  # report due countries and mosaics, write nothing
+    python tools/sync.py --from-published --bootstrap   # first run only: no state published yet
     python tools/sync.py --force                    # re-harvest every country
 """
 from __future__ import annotations
@@ -40,7 +48,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import upstream  # noqa: E402
-from common import (CATALOG, CENSUS_SOURCES, DATA, GLOBAL, HUB, PRODUCTS, RELEASE_STATEMENT,  # noqa: E402
+from common import (CATALOG, CENSUS_SOURCES, DATA, GLOBAL, HUB, PRODUCTS, RELEASE, RELEASE_STATEMENT,  # noqa: E402
                     STATE_FILE, WORK, YEARS, load_state, save_state)
 
 SUMMARY = WORK / "sync" / "summary.json"
@@ -87,12 +95,41 @@ def products_of(state: dict) -> dict[str, str]:
     return out
 
 
+def due_countries(cols: dict, state: dict, force: bool) -> list[str]:
+    """Countries to re-harvest: new, changed, pending, or all when forced."""
+    return [iso for iso, c in sorted(cols.items())
+            if force or iso in state.get("pending", []) or iso not in state["api"]
+            or state["api"][iso].get("last_modified") != c.get("last_modified")]
+
+
+def load_published(bootstrap: bool, write: bool) -> dict:
+    """The published state. A missing one (404) is an empty state only with
+    --bootstrap; any other failure stops the run."""
+    import urllib.error
+    import build_catalog
+    try:
+        data = build_catalog.download_published(write=write)
+    except urllib.error.HTTPError as exc:
+        if exc.code in (403, 404) and bootstrap:
+            print(f"no published state ({exc.code}); bootstrapping an empty one")
+            return empty_state()
+        raise SystemExit(f"could not read the published state: {exc}")
+    except Exception as exc:  # noqa: BLE001 - a transport failure is never a first run
+        raise SystemExit(f"could not read the published state: {exc}")
+    import gzip
+    return json.loads(gzip.decompress(data))
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--from-published", action="store_true")
+    ap.add_argument("--bootstrap", action="store_true",
+                    help="with --from-published: start empty if nothing is published")
     ap.add_argument("--force", action="store_true", help="re-harvest every country")
+    ap.add_argument("--recheck-files", action="store_true",
+                    help="with --force: HEAD every file of every country (about 500,000)")
     ap.add_argument("--dry-run", action="store_true", help="report only; write nothing")
-    ap.add_argument("--max-countries", type=int, default=40)
+    ap.add_argument("--max-countries", type=int, default=None, help="cap a local run")
     ap.add_argument("--hash-gb", type=float, default=20.0)
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--cache", type=Path, help="folder of downloads laid out as data.worldpop.org")
@@ -102,12 +139,14 @@ def main() -> int:
     args = ap.parse_args()
 
     if args.from_published:
-        import build_catalog
-        try:
-            build_catalog.download_published()
-        except Exception as exc:  # first run: nothing published yet
-            print(f"no published state ({exc}); starting empty")
-    state = load_state() if STATE_FILE.exists() else empty_state()
+        state = load_published(args.bootstrap, write=not args.dry_run)
+    elif STATE_FILE.exists():
+        state = load_state()
+    elif args.bootstrap:
+        state = empty_state()
+    else:
+        raise SystemExit(f"no {STATE_FILE}: use --from-published, or --bootstrap to start empty")
+    unfinished = state.get("build") == "started"
     for path in args.files_cache:
         for line in open(path):
             r = json.loads(line)
@@ -115,36 +154,46 @@ def main() -> int:
                 state["files"].setdefault(r.pop("href"), r)
     cache = ["--cache", str(args.cache)] if args.cache else []
     summary = {"harvested": [], "removed_countries": [], "files_changed": 0, "hashed_bytes": 0,
+               "unfinished_build": unfinished,
                "global_rebuilt": [], "overviews": [], "notices": [], "pending": []}
 
     # 2. Countries
     cols = {c["id"]: c for c in upstream.collections()}
-    due = [iso for iso, c in sorted(cols.items())
-           if args.force or iso in state.get("pending", [])
-           or state["api"].get(iso, {}).get("last_modified") != c.get("last_modified")]
+    due = due_countries(cols, state, args.force)
     gone = sorted(set(state["api"]) - set(cols))
     if gone:
         summary["removed_countries"] = gone  # kept at their last state
-    todo, later = due[:args.max_countries], due[args.max_countries:]
+    cap = len(due) if args.max_countries is None else args.max_countries
+    todo, later = due[:cap], due[cap:]
     print(f"{len(cols)} API collections, {len(due)} due, {len(todo)} this run", flush=True)
     if args.dry_run:
-        print(json.dumps({"due": due, "removed": gone}, indent=1))
+        mosaics = [y for y in YEARS if changed(state["files"].get(GLOBAL["source"].format(year=y)),
+                                               upstream.head(GLOBAL["source"].format(year=y)))]
+        print(json.dumps({"due": due, "removed": gone, "global_mosaics_changed": mosaics,
+                          "unfinished_build": unfinished}, indent=1))
         return 0
-    recheck = set()
+    recheck, releases = set(), set()
     for iso in todo:
         raw_path = args.stac_cache / f"{iso}.json" if args.stac_cache else None
         feats = json.loads(raw_path.read_text()) if raw_path and raw_path.exists() else upstream.items(iso)
         recs = [r for r in (upstream.normalize(f, iso) for f in feats) if r]
+        releases |= {f["properties"].get("Release") for f in feats} - {RELEASE}
         old = {a["href"] for rec in state["items"].get(iso, []) for a in rec["assets"].values()}
         state["items"][iso] = sorted(recs, key=lambda r: r["id"])
         c = cols[iso]
         state["api"][iso] = {"title": c.get("title"), "last_modified": c.get("last_modified")}
         new = {a["href"] for rec in recs for a in rec["assets"].values()}
-        # A seeded run trusts the cache; otherwise a re-harvested country is re-checked.
-        recheck |= new if not args.files_cache else (new - old - set(state["files"]))
+        # A seeded or forced run checks only files it has no record of (and
+        # every file with --recheck-files); a changed country rechecks all.
+        if args.files_cache or (args.force and not args.recheck_files):
+            recheck |= new - old - set(state["files"])
+        else:
+            recheck |= new
         summary["harvested"].append(iso)
     state["pending"] = later
     summary["pending"] = later
+    if releases:
+        summary["notices"].append(f"the STAC API lists items of other releases: {sorted(map(str, releases))}")
 
     # 3. Files: HEAD what is new or re-harvested, then hash within the budget.
     product = products_of(state)
@@ -192,11 +241,13 @@ def main() -> int:
         print(f"the WorldPop Hub age and sex list could not be read ({exc}); kept as published")
     for year, files in hub.items():
         g = state["global"].setdefault(year, {})
+        if g.get("age_sex") != files:
+            summary["files_changed"] += 1  # the Hub added or removed a file
         g["age_sex"] = files
-        missing = [h for h in files if h not in state["files"]]
-        for href, info in upstream.map_bounded(upstream.head, missing, args.workers):
-            state["files"][href] = info
-            summary["files_changed"] += 1
+        for href, info in upstream.map_bounded(upstream.head, files, args.workers):
+            if changed(state["files"].get(href), info) or href not in state["files"]:
+                summary["files_changed"] += 1
+                state["files"][href] = info
     if rebuild_years:
         save_state(state)
         subprocess.run([PY, str(Path(__file__).parent / "make_global_cogs.py"), "--force",
@@ -204,18 +255,11 @@ def main() -> int:
         state = load_state()
         summary["global_rebuilt"] = rebuild_years
 
-    # 5. Overviews whose 2025 inputs changed (or are missing).
-    themes = set()
-    if 2025 in rebuild_years or "population" not in state["overviews"]:
-        themes.add("population")
-    if any(h in recheck for h in state["global"].get("2025", {}).get("age_sex", [])) \
-            or "under5" not in state["overviews"]:
-        themes.add("under5")
-    dug2025 = {rec["assets"]["grid_l2"]["href"] for recs in state["items"].values()
-               for rec in recs if rec["product"] == "degree-of-urbanisation"
-               and rec["year"] == 2025 and "grid_l2" in rec["assets"]}
-    if dug2025 & recheck or "dug" not in state["overviews"]:
-        themes.add("dug")
+    # 5. Overviews whose sources (by ETag) differ from the ones they were drawn
+    # from, or that are missing.
+    from make_overview import source_versions
+    themes = {t for t in ("population", "under5", "dug")
+              if state["overviews"].get(t, {}).get("sources") != source_versions(t, state)}
 
     # 6. Notices: new releases or global products are reported, not added.
     for base, known in ((f"{DATA}/GIS/Population/Global_2015_2030/", KNOWN_RELEASES),
@@ -240,12 +284,16 @@ def main() -> int:
     seen = set(state.get("notices", []))
     summary["notices"] = [n for n in summary["notices"] if n not in seen]
     state["notices"] = sorted(seen | set(summary["notices"]))
-    did_change = bool(summary["notices"] or summary["harvested"] or summary["files_changed"] or summary["hashed_bytes"]
-                      or rebuild_years or args.force or state.get("synced") is None)
+    did_change = bool(summary["notices"] or summary["harvested"] or summary["files_changed"]
+                      or summary["hashed_bytes"] or rebuild_years or themes or unfinished
+                      or args.force or state.get("synced") is None)
     if did_change:
         state["synced"] = now()
         lm = [c.get("last_modified") for c in state["api"].values() if c.get("last_modified")]
         state["source_updated"] = (max(lm)[:19] + "Z") if lm else None
+        # Until every output below is written, the state says so: a rerun
+        # rebuilds, and the publishers refuse it.
+        state["build"] = "started"
         save_state(state)
         for theme in sorted(themes):
             subprocess.run([PY, str(Path(__file__).parent / "make_overview.py"), theme, *cache],
@@ -259,6 +307,9 @@ def main() -> int:
             dirs = [str(CATALOG / c) for c, t in OVERVIEW_THEME.items() if t in summary["overviews"]]
             subprocess.run([PY, str(Path(__file__).parent / "make_thumbnail.py"), *dirs], check=True)
             build_catalog.build()
+        state = load_state()
+        state["build"] = "complete"
+        save_state(state)
     summary["changed"] = did_change
     SUMMARY.parent.mkdir(parents=True, exist_ok=True)
     SUMMARY.write_text(json.dumps(summary, indent=1))

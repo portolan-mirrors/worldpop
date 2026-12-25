@@ -65,6 +65,36 @@ check(sync.changed(old, {"size": 11, "etag": '"a-1"'}), "a size change is a chan
 check(sync.changed(old, {"size": 10, "etag": '"b-1"'}), "an ETag change is a change")
 check(sync.changed({"status": 404}, old), "a file that reappears is a change")
 
+other = {**feature, "properties": {**feature["properties"], "Release": "R2026A"}}
+check(upstream.normalize(other, "RWA") is None, "another release is left out")
+check(upstream.normalize({**feature, "assets": {"thumbnail": feature["assets"]["thumbnail"]}},
+                         "RWA") is None, "an item with no data.worldpop.org file is left out")
+
+# Which countries a run re-harvests.
+cols = {"RWA": {"last_modified": "2026-01-01"}, "KEN": {"last_modified": "2026-01-01"},
+        "NEW": {}}
+st = {"api": {"RWA": {"last_modified": "2026-01-01"}, "KEN": {"last_modified": "2025-01-01"}},
+      "pending": []}
+check(sync.due_countries(cols, st, False) == ["KEN", "NEW"],
+      "a changed country and a new one without last_modified are due")
+check(sync.due_countries(cols, {**st, "pending": ["RWA"]}, False) == ["KEN", "NEW", "RWA"],
+      "a pending country is due again")
+check(sync.due_countries(cols, st, True) == ["KEN", "NEW", "RWA"], "force harvests all")
+
+# A cached download counts only for the ETag the server reports now.
+import hashlib, json, tempfile  # noqa: E401,E402
+with tempfile.TemporaryDirectory() as tmp:
+    href = "https://data.worldpop.org/GIS/x/a.tif"
+    f = Path(tmp) / "GIS/x/a.tif"
+    f.parent.mkdir(parents=True)
+    f.write_bytes(b"abc")
+    meta = {"size": 3, "sha256": hashlib.sha256(b"abc").hexdigest(), "etag": '"e1"'}
+    Path(str(f) + ".meta.json").write_text(json.dumps(meta))
+    check(upstream.cached(href, tmp, '"e1"')[0] == f, "a current cached copy is used")
+    check(upstream.cached(href, tmp, '"e2"')[0] is None, "a cached copy of an old ETag is not")
+    f.write_bytes(b"abd")
+    check(upstream.cached(href, tmp, '"e1"')[0] is None, "a cached copy with other bytes is not")
+
 state = {"items": {"RWA": [rec]}}
 check(sync.products_of(state) == {a["href"]: "age-sex-100m" for a in rec["assets"].values()},
       "products_of maps each file to its collection")

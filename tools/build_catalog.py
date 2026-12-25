@@ -551,12 +551,16 @@ def root_catalog(state: dict) -> dict:
 
 # ------------------------------------------------------------------- build
 
-def download_published() -> None:
+def download_published(write: bool = True) -> bytes:
+    """The published state's bytes; also saved as the local state if ``write``."""
     url = f"{PUBLIC}/sync/state.json.gz"
-    STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
     with urllib.request.urlopen(url, timeout=300) as r:
-        STATE_FILE.write_bytes(r.read())
+        data = r.read()
+    if write:
+        STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
+        STATE_FILE.write_bytes(data)
     print(f"state from {url}")
+    return data
 
 
 def write_parquet(path: Path, items: list[dict]) -> None:
@@ -599,17 +603,24 @@ def build(from_published: bool = False) -> dict:
             for rec in recs:
                 item, dropped = item_for(cid, rec, files)
                 report["dropped_assets"] += dropped
+                if not item["assets"]:
+                    # Every file of this item is missing upstream: no item.
+                    report.setdefault("dropped_items", []).append(item["id"])
+                    continue
                 items.append(item)
                 rel = f"{cid}/{iso.lower()}/{item['id']}/{item['id']}.json"
                 dump(CATALOG / rel, item)
                 rows.append(absolute_links(item, rel))
+            if not items:
+                continue
             all_items += items
             dump(cdir / iso.lower() / "catalog.json", country_catalog(cid, iso, country, items, state))
             r, a = docs.country_docs(cid, iso, country, items)
             write_text(cdir / iso.lower() / "README.md", r)
             write_text(cdir / iso.lower() / "AGENTS.md", a)
             countries.append((iso, country, len(items)))
-        n_expected = sum(len(v) for v in by_iso.values())
+        n_expected = sum(len(v) for v in by_iso.values()) - sum(
+            1 for i in report.get("dropped_items", []) if i in {r["id"] for v in by_iso.values() for r in v})
         if len(rows) != n_expected or not rows:
             raise SystemExit(f"{cid}: {len(rows)} items for {n_expected} records")
         write_parquet(cdir / "items.parquet", rows)

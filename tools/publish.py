@@ -189,20 +189,32 @@ def md5(path: Path) -> str:
     return digest.hexdigest()
 
 
-def is_unchanged(upload: Upload, index: dict[str, tuple[int, str]]) -> bool:
+def sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def is_unchanged(upload: Upload, index: dict[str, tuple]) -> bool:
     """True when the object already matches the local bytes.
 
-    A compound (multipart) ETag is not an MD5, so those compare on size alone.
+    A compound (multipart) ETag is not an MD5. Every upload records the
+    file's sha256 in the object's ``sha256`` metadata, and remote_index reads
+    it back for multipart objects, so those compare on sha256. A multipart
+    object without that metadata counts as changed: equal sizes prove nothing.
     """
     entry = index.get(upload.key)
     if entry is None:
         return False
-    size, etag = entry
+    size, etag = entry[0], entry[1]
+    remote_sha = entry[2] if len(entry) > 2 else None
     if size != upload.local.stat().st_size:
         return False
     etag = etag.strip('"')
     if "-" in etag:
-        return True
+        return remote_sha is not None and remote_sha == sha256(upload.local)
     return etag == md5(upload.local)
 
 
@@ -332,6 +344,13 @@ def remote_index(
         for page in paginator.paginate(Bucket=bucket, Prefix=prefix):
             for obj in page.get("Contents", []):
                 index[obj["Key"]] = (obj["Size"], obj["ETag"])
+        # A multipart ETag is not a content hash: read the sha256 this script
+        # stored as metadata. Only the large files (COGs, overviews) are
+        # multipart, so this is a handful of HEAD requests.
+        for key, (size, etag) in list(index.items()):
+            if "-" in etag.strip('"'):
+                meta = client.head_object(Bucket=bucket, Key=key).get("Metadata", {})
+                index[key] = (size, etag, meta.get("sha256"))
         return index
     except ImportError:
         print("note: boto3 is not installed; treating every file as changed")
@@ -371,7 +390,8 @@ def upload_all(session, bucket: str, uploads: list[Upload], config: dict[str, st
         # replaces rather than appends.
         import time
 
-        extra = {"ExtraArgs": {"ContentType": upload.content_type}}
+        extra = {"ExtraArgs": {"ContentType": upload.content_type,
+                               "Metadata": {"sha256": sha256(upload.local)}}}
         if xfer is not None:
             extra["Config"] = xfer
         for attempt in range(1, UPLOAD_ATTEMPTS + 1):

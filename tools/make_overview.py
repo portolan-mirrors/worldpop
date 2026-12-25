@@ -46,11 +46,11 @@ def hexrgb(h: str) -> tuple[int, int, int]:
     return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
 
 
-def local(href: str, cache: Path | None, tmp: Path) -> Path:
-    if cache:
-        p = cache / href.split("data.worldpop.org/", 1)[1]
-        if p.exists():
-            return p
+def local(href: str, cache: Path | None, tmp: Path, etag: str | None) -> Path:
+    """The source bytes: a cached copy of the version in the state, else a download."""
+    p, _ = upstream.cached(href, cache, etag)
+    if p is not None:
+        return p
     p = tmp / href.rsplit("/", 1)[1]
     upstream.fetch(href, dest=p)
     return p
@@ -121,6 +121,24 @@ def dug_strips(paths: list[Path], tmp: Path):
             yield row, np.moveaxis(lut[a], -1, 0)
 
 
+def theme_sources(theme: str, state: dict) -> list[str]:
+    """The upstream files an overview theme is drawn from (2025 inputs)."""
+    if theme == "population":
+        return [GLOBAL["source"].format(year=2025)]
+    if theme == "under5":
+        return [h for h in state["global"].get("2025", {}).get("age_sex", [])
+                if "/global_t_00_" in h or "/global_t_01_" in h]
+    return sorted(rec["assets"]["grid_l2"]["href"] for recs in state["items"].values()
+                  for rec in recs if rec["product"] == "degree-of-urbanisation"
+                  and rec["year"] == 2025 and "grid_l2" in rec["assets"]
+                  and state["files"].get(rec["assets"]["grid_l2"]["href"], {}).get("size"))
+
+
+def source_versions(theme: str, state: dict) -> dict[str, str | None]:
+    """href -> ETag of each source: an overview is current while this matches."""
+    return {h: state["files"].get(h, {}).get("etag") for h in theme_sources(theme, state)}
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("theme", choices=["population", "under5", "dug"])
@@ -130,21 +148,15 @@ def main() -> int:
     targets = [c for c, t in OVERVIEW_THEME.items() if t == args.theme]
     with tempfile.TemporaryDirectory(dir=str(CATALOG.parent / "work")) as tmpdir:
         tmp = Path(tmpdir)
+        hrefs = theme_sources(args.theme, state)
         if args.theme == "population":
-            hrefs = [GLOBAL["source"].format(year=2025)]
-            strips = strips_from([local(h, args.cache, tmp) for h in hrefs], POP_BINS)
+            strips = strips_from([local(h, args.cache, tmp, state["files"].get(h, {}).get("etag")) for h in hrefs], POP_BINS)
         elif args.theme == "under5":
-            hrefs = [h for h in state["global"]["2025"]["age_sex"]
-                     if "/global_t_00_" in h or "/global_t_01_" in h]
             if len(hrefs) != 2:
                 raise SystemExit(f"expected the t_00 and t_01 mosaics, found {hrefs}")
-            strips = strips_from([local(h, args.cache, tmp) for h in hrefs], U5_BINS)
+            strips = strips_from([local(h, args.cache, tmp, state["files"].get(h, {}).get("etag")) for h in hrefs], U5_BINS)
         else:
-            hrefs = sorted(rec["assets"]["grid_l2"]["href"] for recs in state["items"].values()
-                           for rec in recs if rec["product"] == "degree-of-urbanisation"
-                           and rec["year"] == 2025 and "grid_l2" in rec["assets"]
-                           and state["files"].get(rec["assets"]["grid_l2"]["href"], {}).get("size"))
-            paths = list(upstream.map_bounded(lambda h: local(h, args.cache, tmp), hrefs, 3))
+            paths = list(upstream.map_bounded(lambda h: local(h, args.cache, tmp, state["files"].get(h, {}).get("etag")), hrefs, 3))
             strips = dug_strips([p for _h, p in paths], tmp)
         out = tmp / "overview.tif"
         write_rgba(out, strips)
@@ -159,7 +171,7 @@ def main() -> int:
         state["overviews"][args.theme] = {
             "size": out.stat().st_size, "sha256": sha256_file(out), "shape": [HEIGHT, WIDTH],
             "transform": [t.a, t.b, t.c, t.d, t.e, t.f],
-            "sources": {h: state["files"].get(h, {}).get("etag") for h in hrefs}}
+            "sources": source_versions(args.theme, state)}
     save_state(state)
     print(f"{args.theme}: {state['overviews'][args.theme]['size']:,} bytes -> {', '.join(targets)}")
     return 0

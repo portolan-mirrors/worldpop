@@ -73,14 +73,11 @@ def main() -> int:
         if g.get("cog") and dst.exists() and not args.force:
             continue
         with tempfile.TemporaryDirectory() as tmp:
-            cached = args.cache / href.split("data.worldpop.org/", 1)[1] if args.cache else None
-            if cached and cached.exists():
-                src = cached
-                info = upstream.head(href)
-                info["sha256"] = sha256_file(src)
-                if info.get("size") != src.stat().st_size:
-                    raise SystemExit(f"{src}: cached copy is not the size the server reports")
-            else:
+            # A cached copy is used only if it is the version the server
+            # serves now (same ETag, bytes matching the recorded sha256).
+            src, info = upstream.cached(href, args.cache, upstream.head(href).get("etag")) \
+                if args.cache else (None, None)
+            if src is None:
                 src = Path(tmp) / name
                 info = upstream.fetch(href, dest=src)
             state["files"][href] = info
