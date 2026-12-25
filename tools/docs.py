@@ -274,6 +274,10 @@ def citation_block(cid: str) -> str:
 
 
 def under5_python(iso: str = "RWA", district: str = "Gasabo") -> str:
+    return re.sub(r"\n{3,}", "\n\n", _under5_python(iso, district))
+
+
+def _under5_python(iso: str, district: str) -> str:
     return f'''```python
 # Children under five (total, ages 0-12 months plus 1-4 years) in {district} district,
 # Rwanda, in 2025, from the 100 m age and sex rasters.
@@ -281,15 +285,7 @@ import json, tempfile, time, urllib.error, urllib.request
 import duckdb, rasterio, rasterio.mask
 
 
-def download(url):
-    # data.worldpop.org answers 503 when busy: wait and retry.
-    for attempt in range(6):
-        try:
-            return urllib.request.urlopen(url, timeout=300).read()
-        except urllib.error.HTTPError as err:
-            if err.code != 503 or attempt == 5:
-                raise
-            time.sleep(15 * (attempt + 1))
+{chr(10).join(DOWNLOAD_LINES)}
 
 
 items = "{items_url("age-sex-100m")}"
@@ -596,6 +592,21 @@ _README_BODY = {"population-100m": _readme_pop100, "population-1km": _readme_pop
                 "age-sex-global-1km": _readme_asglobal}
 
 
+# The retrying download every recipe that reads data.worldpop.org uses.
+DOWNLOAD_LINES = [
+    "def download(url):",
+    "    # data.worldpop.org answers 503 when busy: wait and retry.",
+    "    for attempt in range(6):",
+    "        try:",
+    "            return urllib.request.urlopen(url, timeout=300).read()",
+    "        except urllib.error.HTTPError as err:",
+    "            if err.code != 503 or attempt == 5:",
+    "                raise",
+    "            time.sleep(15 * (attempt + 1))",
+    "",
+]
+
+
 # ---------------------------------------------------------- agent guides
 
 # Counts measured on the tree being built; tools/build_catalog.py fills it.
@@ -683,12 +694,14 @@ def _agents_pop1k():
         "## Recipe: a national total from the 1 km file",
         "",
         "```python",
-        "import tempfile, urllib.request, duckdb, rasterio",
+        "import tempfile, time, urllib.error, urllib.request, duckdb, rasterio",
+        "",
+        *DOWNLOAD_LINES,
         f"items = \"{items_url('population-1km')}\"",
         "href = duckdb.sql(f\"\"\"SELECT assets.data.href FROM read_parquet('{items}')",
         "    WHERE \"worldpop:iso3\" = 'NPL' AND \"worldpop:year\" = 2025\"\"\").fetchall()[0][0]",
         "with tempfile.NamedTemporaryFile(suffix=\".tif\") as tmp:",
-        "    tmp.write(urllib.request.urlopen(href).read()); tmp.flush()",
+        "    tmp.write(download(href)); tmp.flush()",
         "    with rasterio.open(tmp.name) as ds:",
         "        print(f\"Nepal 2025: {ds.read(1, masked=True).sum():,.0f} people\")",
         "```",
@@ -776,12 +789,14 @@ def _agents_dug():
         "",
         "```python",
         "# Share of Kenya's 1 km cells per L2 class, 2025.",
-        "import tempfile, urllib.request, duckdb, numpy as np, rasterio",
+        "import tempfile, time, urllib.error, urllib.request, duckdb, numpy as np, rasterio",
+        "",
+        *DOWNLOAD_LINES,
         f"items = \"{items_url('degree-of-urbanisation')}\"",
         "href = duckdb.sql(f\"\"\"SELECT assets.grid_l2.href FROM read_parquet('{items}')",
         "    WHERE \"worldpop:iso3\" = 'KEN' AND \"worldpop:year\" = 2025\"\"\").fetchall()[0][0]",
         "with tempfile.NamedTemporaryFile(suffix=\".tif\") as tmp:",
-        "    tmp.write(urllib.request.urlopen(href).read()); tmp.flush()",
+        "    tmp.write(download(href)); tmp.flush()",
         "    with rasterio.open(tmp.name) as ds:",
         "        a = ds.read(1, masked=True).compressed()",
         "codes, counts = np.unique(a, return_counts=True)",
@@ -884,7 +899,6 @@ def country_docs(cid: str, iso: str, country: str, items: list[dict]) -> tuple[s
     years = sorted(it["properties"]["worldpop:year"] for it in items)
     rel_json = f"{cid}/{iso.lower()}/catalog.json"
     first = items[0]
-    nbands = len(first["assets"])
     rows = ["| Year | Item | Files |", "|---|---|---|"]
     for it in items:
         rows.append(f"| {it['properties']['worldpop:year']} | [{it['id']}](./{it['id']}/{it['id']}.json) "
@@ -903,13 +917,19 @@ def country_docs(cid: str, iso: str, country: str, items: list[dict]) -> tuple[s
         "",
         f"[{country} in the WorldPop STAC API]({API}/collections/{iso})",
     ])
-    key = min(first["assets"], key=lambda k: (k != "data", k == "archive", k))
+    # A key every item of the country has, so the query returns no NULL.
+    common = set.intersection(*(set(it["assets"]) for it in items))
+    pool = common or set(first["assets"])
+    key = min(pool, key=lambda k: (k != "data", k == "archive", k))
+    marker = [] if common else ["<!-- nulls-ok -->"]
     agents = "\n".join([
         f"# Agent guide: {country} ({iso}), {p['short']}",
         "",
-        f"Do not crawl this folder. Filter the collection's index (the {nbands} assets of the "
-        f"first item include `{key}`):",
+        "Do not crawl this folder. Filter the collection's index "
+        + (f"(every item of this country has `{key}`):" if common else
+           f"(the first item has `{key}`; some years lack it, so expect NULLs):"),
         "",
+        *marker,
         "```sql",
         f"SELECT \"worldpop:year\" AS year, id, assets.{key}.href AS href",
         f"FROM read_parquet('{items_url(cid)}')",
