@@ -285,13 +285,13 @@ jobs:
           fi
           if [ -n "${NOTICES:-}" ] && [ "$NOTICES" != "[]" ]; then
             # The sync repeats a notice every week while it holds: post only
-            # the ones the open review issue does not list yet.
+            # the ones no review issue, open or closed, lists yet. Closing the
+            # issue marks its notices reviewed.
             title="Upstream change to review"
             number=$(find_issue "$title")
-            seen=""
-            if [ -n "$number" ]; then
-              seen=$(gh issue view "$number" --json body,comments --jq '([.body] + [.comments[].body]) | join("\n")')
-            fi
+            seen=$(gh issue list --state all --search "in:title \"$title\"" --limit 100 \
+              --json title,body,comments \
+              --jq "map(select(.title == \"$title\")) | map([.body] + [.comments[].body] | join(\"\n\")) | join(\"\n\")")
             list=$(SEEN="$seen" python3 -c 'import json, os; print("\n".join("- " + n for n in json.loads(os.environ["NOTICES"]) if n not in os.environ["SEEN"]))')
             if [ -n "$list" ]; then
               body="The sync saw something it does not add on its own ($RUN_URL):

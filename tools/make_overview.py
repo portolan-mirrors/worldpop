@@ -121,8 +121,18 @@ def dug_strips(paths: list[Path], tmp: Path):
             yield row, np.moveaxis(lut[a], -1, 0)
 
 
-# How many sources a theme must have (the DUG mosaic takes what there is).
-NEEDED = {"population": 1, "under5": 2}
+def source_problem(theme: str, hrefs: list[str]) -> str | None:
+    """Why these sources cannot make the theme's overview, or None."""
+    if theme == "population" and len(hrefs) != 1:
+        return f"{len(hrefs)} available 2025 global mosaics, not 1"
+    if theme == "under5":
+        for band in ("t_00", "t_01"):
+            n = sum(f"/global_{band}_" in h for h in hrefs)
+            if n != 1:
+                return f"{n} available 2025 global {band} files, not 1"
+    if theme == "dug" and not hrefs:
+        return "no available 2025 GRID level 2 file"
+    return None
 
 
 def theme_sources(theme: str, state: dict) -> list[str]:
@@ -156,11 +166,12 @@ def main() -> int:
     with tempfile.TemporaryDirectory(dir=str(CATALOG.parent / "work")) as tmpdir:
         tmp = Path(tmpdir)
         hrefs = theme_sources(args.theme, state)
+        problem = source_problem(args.theme, hrefs)
+        if problem:
+            raise SystemExit(f"{args.theme}: {problem}")
         if args.theme == "population":
             strips = strips_from([local(h, args.cache, tmp, state["files"].get(h, {}).get("etag")) for h in hrefs], POP_BINS)
         elif args.theme == "under5":
-            if len(hrefs) != NEEDED["under5"]:
-                raise SystemExit(f"expected the t_00 and t_01 mosaics, found {hrefs}")
             strips = strips_from([local(h, args.cache, tmp, state["files"].get(h, {}).get("etag")) for h in hrefs], U5_BINS)
         else:
             paths = list(upstream.map_bounded(lambda h: local(h, args.cache, tmp, state["files"].get(h, {}).get("etag")), hrefs, 3))
