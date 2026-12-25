@@ -667,11 +667,11 @@ def _agents_pop100():
         "```bash",
         "# Download one file and print its population total (Malta, 2020).",
         "# The nodata cells (-99999) are masked, so the sum counts people only.",
-        "set -e",
-        "rm -f mlt_pop_2020_CN_100m_R2025A_v1.tif",
-        "curl -fsSO --retry 6 --retry-delay 15 https://data.worldpop.org/GIS/Population/Global_2015_2030/R2025A/2020/MLT/v1/100m/"
-        "constrained/mlt_pop_2020_CN_100m_R2025A_v1.tif",
-        "python -c \"import rasterio; print(round(float(rasterio.open('mlt_pop_2020_CN_100m_R2025A_v1.tif')"
+        "# The commands are chained: a failed download stops before the read.",
+        "curl -fsS --retry 6 --retry-delay 15 -o mlt_2020.tif.part https://data.worldpop.org/GIS/"
+        "Population/Global_2015_2030/R2025A/2020/MLT/v1/100m/constrained/mlt_pop_2020_CN_100m_R2025A_v1.tif \\",
+        "  && mv mlt_2020.tif.part mlt_2020.tif \\",
+        "  && python -c \"import rasterio; print(round(float(rasterio.open('mlt_2020.tif')"
         ".read(1, masked=True).sum())))\"",
         "```",
         "",
