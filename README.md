@@ -53,9 +53,11 @@ inside a geoBoundaries polygon.
 4. If anything changed, it rebuilds the overviews whose 2025 input changed, regenerates the tree,
    runs the gates, publishes the catalog and then the state, and commits the tracked files in a
    second job without cloud credentials. A week with no change publishes nothing.
-5. A listing that drops or duplicates something the mirror has (a country, a country's
-   product and year, a Hub band) stops the run before anything changes and opens the failure
-   issue; a person checks it and reruns the workflow with `accept_changes` set to the digest the log prints.
+5. A run that would remove something the mirror has (a country, a country's product and year,
+   a Hub band, whether unlisted or no longer served) stops before anything changes and opens the
+   failure issue; a person checks it and reruns the workflow with `accept_changes` set to the
+   digest the log prints, which applies exactly that list. An item or band listed twice also
+   stops the run, and needs a code change: it cannot be accepted.
 6. A new WorldPop release folder, or files in the R2025A `global/` folders (empty when this mirror
    was built), opens an issue for a person to review. New products are never added on their own.
 

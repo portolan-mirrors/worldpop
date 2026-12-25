@@ -8,11 +8,13 @@ One run:
    country's ``last_modified``. A country whose ``last_modified`` moved, or
    that is new, is re-harvested (its items, about 80, in one or two pages).
    Items of another release or an unknown product are left out and reported.
-   A listing that drops a country, a country's product-year or a Hub band,
-   or lists one twice, stops the run before anything changes; a person
-   reviews it and reruns with ``--accept-changes``, which applies the
-   listing as it is. A file the server answers with 404 is dropped from its
-   item and retried every run.
+   A run that would remove a country, a country's product-year or a Hub
+   band (no longer listed, or none of its files served) stops before
+   anything is saved and prints a digest of that list; a person reviews it
+   and reruns with ``--accept-changes DIGEST``, which applies exactly that
+   list. An item or band listed twice always stops the run. A single file
+   the server answers with 404 is dropped from its item and retried every
+   run.
    ``--max-countries`` caps a local run; the rest stay in ``pending``, which a
    later local run (without ``--from-published``) resumes, and neither
    publisher accepts a state with pending countries. CI runs uncapped.
@@ -93,15 +95,26 @@ def digest(anomalies: list[str]) -> str:
     return hashlib.sha256("\n".join(sorted(anomalies)).encode()).hexdigest()[:12]
 
 
-def usable_years(state: dict) -> set[str]:
-    """Every country product-year with at least one file the server has."""
-    out = set()
+def inventory(state: dict) -> tuple[set[str], set[str]]:
+    """What the mirror lists, and what of it has a file the server has: every
+    country product-year, and every global age and sex band."""
+    def ok(h: str) -> bool:
+        info = state["files"].get(h) or {}
+        return bool(info.get("size")) and info.get("status") != 404
+    listed, usable = set(), set()
     for iso, recs in state["items"].items():
         for rec in recs:
-            if any(state["files"].get(a["href"], {}).get("size")
-                   and state["files"][a["href"]].get("status") != 404 for a in rec["assets"].values()):
-                out.add(f"{iso} {rec['product']} {rec['year']}")
-    return out
+            key = f"{iso} {rec['product']} {rec['year']}"
+            listed.add(key)
+            if any(ok(a["href"]) for a in rec["assets"].values()):
+                usable.add(key)
+    for year, g in state["global"].items():
+        for h in g.get("age_sex", []):
+            key = f"global age and sex {year} {band_of(h, year)}"
+            listed.add(key)
+            if ok(h):
+                usable.add(key)
+    return listed, usable
 
 
 def write_summary(summary: dict, did_change: bool) -> None:
@@ -114,9 +127,13 @@ def write_summary(summary: dict, did_change: bool) -> None:
             out.write(f"notices={json.dumps(summary['notices'])}\n")
 
 
-def band_of(href: str, year: str) -> str:
-    """global_t_00_2025_CN_1km_R2025A_UA_v1.tif -> global_t_00"""
-    return href.rsplit("/", 1)[1].split(f"_{year}_")[0]
+def band_of(href: str, year: str | None = None) -> str:
+    """global_t_00_2025_CN_1km_R2025A_UA_v1.tif -> t_00, the asset key's parts.
+    With ``year``, a file named for another year raises ValueError."""
+    parts = href.rsplit("/", 1)[1].split("_")
+    if year is not None and parts[3] != str(year):
+        raise ValueError(f"{href} is listed under {year}")
+    return f"{parts[1]}_{parts[2]}"
 
 
 def changed(old: dict | None, new: dict) -> bool:
@@ -223,7 +240,7 @@ def main() -> int:
     harvested: dict[str, list[dict]] = {}
     duplicates: list[str] = []
     out_of_scope_by_iso: dict[str, list[str]] = {}
-    usable_before = usable_years(state)
+    listed_before, usable_before = inventory(state)
     for iso in todo:
         raw_path = args.stac_cache / f"{iso}.json" if args.stac_cache else None
         feats = json.loads(raw_path.read_text()) if raw_path and raw_path.exists() else upstream.items(iso)
@@ -248,18 +265,35 @@ def main() -> int:
     except Exception as exc:  # noqa: BLE001 - kept as published, tried next run
         print(f"the WorldPop Hub age and sex list could not be read ({exc}); kept as published")
     if hub is not None:
-        for year in sorted(set(hub) | {y for y, g in state["global"].items() if g.get("age_sex")}):
-            old = {band_of(h, year) for h in state["global"].get(year, {}).get("age_sex", [])}
-            bands = [band_of(h, year) for h in hub.get(year, [])]
+        for year, files in sorted(hub.items()):
+            try:
+                bands = [band_of(h, year) for h in files]
+            except ValueError as exc:
+                duplicates.append(f"the Hub lists a misplaced file: {exc}")
+                continue
             if len(bands) != len(set(bands)):
                 duplicates.append(f"the Hub lists several files for one band in {year}")
-            if old - set(bands):
-                anomalies.append(f"the Hub no longer lists the {year} bands {sorted(old - set(bands))}")
     # Two candidates for one item or band cannot be resolved by review
     # alone: the run stops until the code says which one to carry.
     if duplicates:
         write_summary({**summary, "anomalies": duplicates}, False)
         raise SystemExit("upstream lists one item or band twice:\n" + "\n".join(duplicates))
+    # The Hub's lists are applied in memory and HEADed now, so the removal
+    # check below sees the bands as the server serves them.
+    if hub is not None:
+        for year in list(state["global"]):
+            if year not in hub and state["global"][year].pop("age_sex", None):
+                summary["files_changed"] += 1
+        for year, files in sorted(hub.items()):
+            g = state["global"].setdefault(year, {})
+            if g.get("age_sex") != files:
+                summary["files_changed"] += 1
+            g["age_sex"] = files
+    for year, g in sorted(state["global"].items()):
+        for href, info in upstream.map_bounded(upstream.head, g.get("age_sex", []), args.workers):
+            if changed(state["files"].get(href), info) or href not in state["files"]:
+                summary["files_changed"] += 1
+                state["files"][href] = info
     recheck = set()
     for iso, recs in harvested.items():
         old = {a["href"] for rec in state["items"].get(iso, []) for a in rec["assets"].values()}
@@ -327,14 +361,17 @@ def main() -> int:
         state["files"][href] = info
         summary["hashed_bytes"] += info.get("size", 0)
     summary["unhashed_backlog"] = len(need) - len(batch)
-    lost = sorted(usable_before - usable_years(state))
-    anomalies += [f"{x}: no available item any more" for x in lost]
-    if any(a.startswith("the Hub no longer") for a in anomalies):
-        summary["files_changed"] += 1  # an accepted Hub removal changes the catalog
+    listed_after, usable_after = inventory(state)
+    anomalies += [f"{x}: no longer listed upstream" for x in sorted(listed_before - listed_after)]
+    anomalies += [f"{x}: listed, but none of its files is available any more"
+                  for x in sorted((usable_before - usable_after) & listed_after)]
     # A run that would remove something the mirror has (a country, a
     # product-year, a Hub band) stops here, before anything is saved. The
     # workflow opens its failure issue; a person checks the list and reruns
     # with --accept-changes <digest>, which applies exactly that list.
+    if args.accept_changes and not anomalies:
+        raise SystemExit("--accept-changes was given, but this run sees nothing to accept: the "
+                         "reviewed change is not visible now; rerun without it")
     if anomalies and args.accept_changes != digest(anomalies):
         write_summary(summary, False)
         print("\n".join(f"ANOMALY {a}" for a in anomalies))
@@ -356,20 +393,6 @@ def main() -> int:
             summary["notices"].append(f"the global mosaic {href} is missing (404); its COG is kept")
         elif changed(state["files"].get(href), info) or not g.get("cog"):
             rebuild_years.append(year)
-    if hub is not None:
-        for year in list(state["global"]):
-            if year not in hub:
-                state["global"][year].pop("age_sex", None)  # accepted removal
-        for year, files in sorted(hub.items()):
-            g = state["global"].setdefault(year, {})
-            if g.get("age_sex") != files:
-                summary["files_changed"] += 1
-            g["age_sex"] = files
-    for year, g in sorted(state["global"].items()):
-        for href, info in upstream.map_bounded(upstream.head, g.get("age_sex", []), args.workers):
-            if changed(state["files"].get(href), info) or href not in state["files"]:
-                summary["files_changed"] += 1
-                state["files"][href] = info
     if rebuild_years:
         save_state(state)
         subprocess.run([PY, str(Path(__file__).parent / "make_global_cogs.py"), "--force",

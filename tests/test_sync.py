@@ -81,8 +81,22 @@ check(sync.due_countries(cols, {**st, "pending": ["RWA"]}, False) == ["KEN", "NE
       "a pending country is due again")
 check(sync.due_countries(cols, st, True) == ["KEN", "NEW", "RWA"], "force harvests all")
 
-check(sync.band_of("https://x/global_t_00_2025_CN_1km_R2025A_UA_v1.tif", "2025") == "global_t_00",
-      "Hub files merge by band")
+check(sync.band_of("https://x/global_t_00_2025_CN_1km_R2025A_UA_v1.tif", "2025") == "t_00",
+      "a Hub file's band is its asset key")
+try:
+    sync.band_of("https://x/global_m_05_2024_CN_1km_R2025A_UA_v1.tif", "2025")
+    check(False, "a file of another year under 2025 is refused")
+except ValueError:
+    pass
+
+# The removal check: what was listed or available and is not any more.
+st0 = {"items": {"RWA": [rec]}, "files": {a["href"]: {"size": 1} for a in rec["assets"].values()},
+       "global": {}}
+listed, usable = sync.inventory(st0)
+check(listed == usable == {"RWA age-sex-100m 2025"}, f"inventory {listed} {usable}")
+st1 = {**st0, "files": {h: {"status": 404} for h in st0["files"]}}
+check(sync.inventory(st1)[1] == set(), "an item whose files are all 404 is not available")
+check(sync.digest(["b", "a"]) == sync.digest(["a", "b"]), "the digest ignores order")
 
 # A cached download counts only for the ETag the server reports now.
 import hashlib, json, tempfile  # noqa: E401,E402
