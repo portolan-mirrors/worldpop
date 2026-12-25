@@ -54,7 +54,7 @@ THUMB_DESC = {
     "global-population-1km": "Western Europe: the 2025 population overview over Esri World Light Gray.",
     "age-sex-100m": "Southern Nigeria: the 2025 under-five overview over Esri World Light Gray.",
     "age-sex-1km": "East Africa around Lake Victoria: the 2025 under-five overview over Esri World Light Gray.",
-    "age-sex-global-1km": "Java and Southeast Asia: the 2025 under-five overview over Esri World Light Gray.",
+    "age-sex-global-1km": "The Yangtze delta and eastern China: the 2025 under-five overview over Esri World Light Gray.",
     "degree-of-urbanisation": "Mexico City and central Mexico: the 2025 GRID L2 overview over Esri World Light Gray.",
 }
 # Thumbnail frames: (centre lon, centre lat, width in degrees).

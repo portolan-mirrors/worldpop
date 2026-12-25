@@ -88,8 +88,10 @@ CI publishes: `.github/workflows/sync.yml` and `.github/workflows/publish.yml`
 (on every push to main, while that commit is still the tip), both with the
 org's OIDC role. To publish by hand from the VM, use the `source-coop-proxy`
 AWS profile, whose `credential_process` refreshes the Source Cooperative
-credentials during a long upload. Do not export `source-coop creds` into the
-shell: those variables send the tools to AWS S3 instead of the gateway.
+credentials during a long upload. `--via-proxy` is what sends the upload to the
+data.source.coop gateway. Do not export `source-coop creds` into the shell:
+exported keys override the profile and do not refresh, so a long upload fails
+when they expire.
 
 ```bash
 AWS_PROFILE=source-coop-proxy .venv/bin/python tools/publish.py --via-proxy --confirm \
