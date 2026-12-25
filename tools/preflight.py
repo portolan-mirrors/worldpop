@@ -56,6 +56,27 @@ def check_local(owner: str, base: Path, assets: dict, out: list[str],
             out.append(f"{owner}: {href} does not match its file:checksum (stale local copy?)")
 
 
+def published_rasters() -> set[str]:
+    """Checksums of the overviews and COGs the *published* state records:
+    the only rasters that may be absent locally, because the bucket already
+    holds those exact bytes. Nothing is published yet: an empty set."""
+    import gzip
+    import urllib.error
+    import urllib.request
+    from common import PUBLIC
+    try:
+        with urllib.request.urlopen(f"{PUBLIC}/sync/state.json.gz", timeout=120) as r:
+            pub = json.loads(gzip.decompress(r.read()))
+    except urllib.error.HTTPError as exc:
+        if exc.code in (403, 404):
+            return set()
+        raise
+    out = {multihash(o["sha256"]) for o in pub.get("overviews", {}).values() if o.get("sha256")}
+    out |= {multihash(g["cog"]["sha256"]) for g in pub.get("global", {}).values()
+            if g.get("cog", {}).get("sha256")}
+    return out
+
+
 def problems(base: Path = CATALOG, state_dir: Path | None = None) -> list[str]:
     out = []
     root_path = base / "catalog.json"
@@ -83,9 +104,7 @@ def problems(base: Path = CATALOG, state_dir: Path | None = None) -> list[str]:
             out.append(f"the state still waits for {len(pending)} countries; finish tools/sync.py")
         if state.get("build") != "complete":
             out.append("the state is from a sync that did not finish building; rerun tools/sync.py")
-        hosted = {multihash(o["sha256"]) for o in state.get("overviews", {}).values() if o.get("sha256")}
-        hosted |= {multihash(g["cog"]["sha256"]) for g in state.get("global", {}).values()
-                   if g.get("cog", {}).get("sha256")}
+        hosted = published_rasters()
     for href in children:
         cpath = (base / href).resolve()
         if not cpath.exists():
@@ -103,14 +122,18 @@ def problems(base: Path = CATALOG, state_dir: Path | None = None) -> list[str]:
             if (cpath.parent / name).exists() and assets.get(key, {}).get("href") != f"./{name}":
                 out.append(f"{coll['id']}: {name} is on disk but no {key} asset names it")
         check_local(coll["id"], cpath.parent, assets, out, hosted)
-        # Items with hosted data (the global COGs).
-        for tif in cpath.parent.glob("*/*.tif"):
-            item_path = tif.parent / f"{tif.parent.name}.json"
-            if not item_path.exists():
-                out.append(f"{coll['id']}: {tif.relative_to(base)} has no item")
+        # Items with hosted data (the global COGs): every item directly under
+        # the collection, and every TIFF there must belong to one.
+        for item_path in sorted(cpath.parent.glob("*/*.json")):
+            if item_path.stem != item_path.parent.name:
                 continue
             item = json.loads(item_path.read_text())
-            check_local(item["id"], tif.parent, item.get("assets", {}), out, hosted)
+            if item.get("type") != "Feature":
+                continue
+            check_local(item["id"], item_path.parent, item.get("assets", {}), out, hosted)
+        for tif in cpath.parent.glob("*/*.tif"):
+            if not (tif.parent / f"{tif.parent.name}.json").exists():
+                out.append(f"{coll['id']}: {tif.relative_to(base)} has no item")
     return out
 
 

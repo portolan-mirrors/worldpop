@@ -624,6 +624,22 @@ def build(from_published: bool = False) -> dict:
         if len(rows) != n_expected or not rows:
             raise SystemExit(f"{cid}: {len(rows)} items for {n_expected} records")
         write_parquet(cdir / "items.parquet", rows)
+        # Counts the guides quote: items missing some of the usual assets.
+        keys = set().union(*(it["assets"] for it in all_items))
+        docs.FACTS[cid] = {
+            "items": len(all_items),
+            "no_sex_totals": sum(1 for it in all_items
+                                 if not {"total_female", "total_male"} <= set(it["assets"])),
+            "other_gaps": sum(1 for it in all_items
+                              if {"total_female", "total_male"} <= set(it["assets"])
+                              and set(it["assets"]) != keys),
+            "max_band_bytes": max((a.get("file:size", 0) for it in all_items
+                                   for k, a in it["assets"].items() if k != "archive"), default=0),
+        }
+        rwa = next((it for it in all_items if it["id"] == "rwa_agesex_2025_CN_100m_R2025A_v1"), None)
+        if rwa and {"total_00", "total_01"} <= set(rwa["assets"]):
+            docs.FACTS[cid]["rwa_u5_bytes"] = sum(rwa["assets"][k]["file:size"]
+                                                 for k in ("total_00", "total_01"))
         coll = collection_for(cid, state, all_items, countries, cdir)
         finish_collection(cid, coll, cdir)
         report["items"][cid] = len(rows)

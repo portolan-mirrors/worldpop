@@ -253,7 +253,6 @@ jobs:
           # success is a failure of this run.
           FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || needs.verify.result != 'success' }}
           PUBLISHED: ${{ needs.sync.result == 'success' && needs.sync.outputs.changed == 'true' }}
-          # Only notices the published state had not recorded yet.
           NOTICES: ${{ needs.sync.outputs.notices }}
         run: |
           set -euo pipefail
@@ -285,15 +284,23 @@ jobs:
             fi
           fi
           if [ -n "${NOTICES:-}" ] && [ "$NOTICES" != "[]" ]; then
+            # The sync repeats a notice every week while it holds: post only
+            # the ones the open review issue does not list yet.
             title="Upstream change to review"
-            list=$(python3 -c 'import json, os; print("\n".join("- " + n for n in json.loads(os.environ["NOTICES"])))')
-            body="The sync saw something it does not add on its own ($RUN_URL):
+            number=$(find_issue "$title")
+            seen=""
+            if [ -n "$number" ]; then
+              seen=$(gh issue view "$number" --json body,comments --jq '([.body] + [.comments[].body]) | join("\n")')
+            fi
+            list=$(SEEN="$seen" python3 -c 'import json, os; print("\n".join("- " + n for n in json.loads(os.environ["NOTICES"]) if n not in os.environ["SEEN"]))')
+            if [ -n "$list" ]; then
+              body="The sync saw something it does not add on its own ($RUN_URL):
 
           $list"
-            number=$(find_issue "$title")
-            if [ -n "$number" ]; then
-              gh issue comment "$number" --body "$body"
-            else
-              gh issue create --title "$title" --body "$body"
+              if [ -n "$number" ]; then
+                gh issue comment "$number" --body "$body"
+              else
+                gh issue create --title "$title" --body "$body"
+              fi
             fi
           fi

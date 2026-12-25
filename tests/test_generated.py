@@ -36,17 +36,16 @@ def usable(href: str) -> bool:
     return bool(info.get("size")) and info.get("status") != 404
 
 
-def expected(cid: str) -> tuple[set[str], set[str]] | None:
-    """Item ids and country folders the state calls for, or None (global)."""
+def expected(cid: str) -> dict[str, set[str]] | None:
+    """Country folder -> item ids the state calls for, or None (global)."""
     if state is None or cid not in PRODUCTS:
         return None
-    ids, isos = set(), set()
+    out: dict[str, set[str]] = {}
     for iso, recs in state["items"].items():
         for rec in recs:
             if rec["product"] == cid and any(usable(a["href"]) for a in rec["assets"].values()):
-                ids.add(rec["id"])
-                isos.add(iso.lower())
-    return ids, isos
+                out.setdefault(iso.lower(), set()).add(rec["id"])
+    return out
 
 
 root = json.loads((CATALOG / "catalog.json").read_text())
@@ -90,21 +89,31 @@ for href in children:
     want = expected(cid)
     subs = [link["href"] for link in coll["links"] if link["rel"] == "child"]
     if want is not None:
-        if ids != want[0]:
-            failures.append(f"{cid}: {len(want[0] - ids)} items of the state are missing, "
-                            f"{len(ids - want[0])} are not in the state")
+        all_ids = set().union(*want.values()) if want else set()
+        if ids != all_ids:
+            failures.append(f"{cid}: {len(all_ids - ids)} items of the state are missing, "
+                            f"{len(ids - all_ids)} are not in the state")
         folders = {Path(sub).parent.name for sub in subs}
-        if folders != want[1]:
-            failures.append(f"{cid}: country subcatalogs {sorted(folders ^ want[1])[:5]} differ from the state")
+        if folders != set(want):
+            failures.append(f"{cid}: country subcatalogs {sorted(folders ^ set(want))[:5]} differ from the state")
     linked = []
     for sub in subs:
         cat = json.loads((cdir / sub).read_text())
+        here = set()
         for link in cat["links"]:
             if link["rel"] == "item":
                 target = ((cdir / sub).parent / link["href"]).resolve()
                 linked.append(target)
                 if not target.exists():
                     failures.append(f"{cid}: {sub} links a missing item {link['href']}")
+                else:
+                    item = json.loads(target.read_text())
+                    here.add(item["id"])
+                    iso = Path(sub).parent.name
+                    if str(item["properties"].get("worldpop:iso3", "")).lower() != iso:
+                        failures.append(f"{cid}: {sub} links {item['id']} of another country")
+        if want is not None and here != want.get(Path(sub).parent.name, set()):
+            failures.append(f"{cid}: {sub} does not link exactly its country's items")
     linked += [(cdir / link["href"]).resolve() for link in coll["links"] if link["rel"] == "item"]
     if len(linked) != len(set(linked)):
         failures.append(f"{cid}: {len(linked) - len(set(linked))} duplicate item links")

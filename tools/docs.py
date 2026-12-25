@@ -433,8 +433,7 @@ def _readme_as100(coll, countries):
         "",
         under5_python(),
         "",
-        "The script downloads about 2 MB for Rwanda. Expect hundreds of MB per band for the "
-        "largest countries.",
+        *download_line(),
         "",
         "## Known limitations",
         "",
@@ -587,6 +586,27 @@ _README_BODY = {"population-100m": _readme_pop100, "population-1km": _readme_pop
 
 # ---------------------------------------------------------- agent guides
 
+# Counts measured on the tree being built; tools/build_catalog.py fills it.
+FACTS: dict[str, dict] = {}
+
+
+def download_line() -> list[str]:
+    f = FACTS.get("age-sex-100m", {})
+    if not f.get("rwa_u5_bytes"):
+        return []
+    return [f"The script downloads {f['rwa_u5_bytes'] / 1e6:.0f} MB (two bands) for Rwanda. The "
+            f"largest band of the collection is {f['max_band_bytes'] / 1e6:,.0f} MB."]
+
+
+def gaps_line(cid: str) -> list[str]:
+    f = FACTS.get(cid, {})
+    if not f.get("no_sex_totals") and not f.get("other_gaps"):
+        return []
+    return [f"- {f['no_sex_totals']} of the {f['items']} items have no `total_female` or "
+            f"`total_male`, and {f['other_gaps']} more lack some other band (the file is missing "
+            "upstream); check for NULL asset structs."]
+
+
 def collection_agents(cid: str, coll: dict) -> str:
     m = collection_meta(cid)
     rel = [link for link in coll["links"] if link["rel"] == "related"]
@@ -693,8 +713,7 @@ def _agents_as100():
         "",
         "## Quirks",
         "",
-        "- 64 of the 100 m items have no `total_female` and `total_male`, and 2 more lack one "
-        "other band; check for NULL asset structs.",
+        *gaps_line("age-sex-100m"),
         "- `archive` repeats the bands in one ZIP; it is the cheapest way to fetch a whole item "
         "(one request), but it cannot be read in place.",
         "",

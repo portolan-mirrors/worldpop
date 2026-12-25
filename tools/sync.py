@@ -67,7 +67,7 @@ def now() -> str:
 
 def empty_state() -> dict:
     return {"synced": None, "api": {}, "items": {}, "files": {}, "global": {}, "overviews": {},
-            "pending": [], "notices": []}
+            "pending": []}
 
 
 def hub_age_sex_files() -> dict[str, list[str]]:
@@ -172,12 +172,24 @@ def main() -> int:
         print(json.dumps({"due": due, "removed": gone, "global_mosaics_changed": mosaics,
                           "unfinished_build": unfinished}, indent=1))
         return 0
-    recheck, releases = set(), set()
+    recheck, releases, unknown = set(), set(), set()
+    # From here on every save of the state says the build is unfinished,
+    # until the end of a successful build marks it complete.
+    state["build"] = "started"
+    changed_lm = set(due_countries(cols, state, False))
     for iso in todo:
         raw_path = args.stac_cache / f"{iso}.json" if args.stac_cache else None
         feats = json.loads(raw_path.read_text()) if raw_path and raw_path.exists() else upstream.items(iso)
         recs = [r for r in (upstream.normalize(f, iso) for f in feats) if r]
         releases |= {f["properties"].get("Release") for f in feats} - {RELEASE}
+        unknown |= {(f["properties"].get("project"), f["properties"].get("resolution"))
+                    for f in feats if upstream.product_of(f["properties"].get("project"),
+                                                          f["properties"].get("resolution")) is None}
+        if not recs and state["items"].get(iso):
+            # The country no longer lists R2025A items (a new release, or an
+            # API fault): keep what the mirror has, and report it.
+            summary["notices"].append(f"{iso} lists no R2025A items any more; kept as mirrored")
+            continue
         old = {a["href"] for rec in state["items"].get(iso, []) for a in rec["assets"].values()}
         state["items"][iso] = sorted(recs, key=lambda r: r["id"])
         c = cols[iso]
@@ -185,7 +197,7 @@ def main() -> int:
         new = {a["href"] for rec in recs for a in rec["assets"].values()}
         # A seeded or forced run checks only files it has no record of (and
         # every file with --recheck-files); a changed country rechecks all.
-        if args.files_cache or (args.force and not args.recheck_files):
+        if args.files_cache or (args.force and iso not in changed_lm and not args.recheck_files):
             recheck |= new - old - set(state["files"])
         else:
             recheck |= new
@@ -194,6 +206,9 @@ def main() -> int:
     summary["pending"] = later
     if releases:
         summary["notices"].append(f"the STAC API lists items of other releases: {sorted(map(str, releases))}")
+    if unknown:
+        summary["notices"].append(f"the STAC API lists products this mirror does not carry: "
+                                  f"{sorted(map(str, unknown))}")
 
     # 3. Files: HEAD what is new or re-harvested, then hash within the budget.
     product = products_of(state)
@@ -239,6 +254,9 @@ def main() -> int:
     except Exception as exc:
         hub = {}
         print(f"the WorldPop Hub age and sex list could not be read ({exc}); kept as published")
+    for year in sorted(set(state["global"]) - set(hub)) if hub else []:
+        if state["global"][year].pop("age_sex", None):
+            summary["files_changed"] += 1  # the Hub no longer lists this year
     for year, files in hub.items():
         g = state["global"].setdefault(year, {})
         if g.get("age_sex") != files:
@@ -280,20 +298,17 @@ def main() -> int:
         except Exception:
             pass
 
-    # Report each notice once: the state remembers what it already reported.
-    seen = set(state.get("notices", []))
-    summary["notices"] = [n for n in summary["notices"] if n not in seen]
-    state["notices"] = sorted(seen | set(summary["notices"]))
-    did_change = bool(summary["notices"] or summary["harvested"] or summary["files_changed"]
+    # Notices change nothing in the catalog: the workflow's report job posts
+    # each one that its review issue does not already hold.
+    did_change = bool(summary["harvested"] or summary["files_changed"]
                       or summary["hashed_bytes"] or rebuild_years or themes or unfinished
                       or args.force or state.get("synced") is None)
     if did_change:
         state["synced"] = now()
         lm = [c.get("last_modified") for c in state["api"].values() if c.get("last_modified")]
         state["source_updated"] = (max(lm)[:19] + "Z") if lm else None
-        # Until every output below is written, the state says so: a rerun
-        # rebuilds, and the publishers refuse it.
-        state["build"] = "started"
+        # build is "started" (set above): a rerun rebuilds, and the
+        # publishers refuse the state until the end of this block.
         save_state(state)
         for theme in sorted(themes):
             subprocess.run([PY, str(Path(__file__).parent / "make_overview.py"), theme, *cache],
@@ -302,9 +317,11 @@ def main() -> int:
         state = load_state()
         import build_catalog
         build_catalog.build()
-        if summary["overviews"]:
+        if summary["overviews"] or unfinished:
+            # An unfinished build may have stopped before its thumbnails.
             from build_catalog import OVERVIEW_THEME
-            dirs = [str(CATALOG / c) for c, t in OVERVIEW_THEME.items() if t in summary["overviews"]]
+            dirs = [str(CATALOG / c) for c, t in OVERVIEW_THEME.items()
+                    if unfinished or t in summary["overviews"]]
             subprocess.run([PY, str(Path(__file__).parent / "make_thumbnail.py"), *dirs], check=True)
             build_catalog.build()
         state = load_state()

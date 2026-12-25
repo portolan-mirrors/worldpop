@@ -104,5 +104,9 @@ jobs:
       - name: Install tooling
         run: python -m pip install --quiet -r requirements.txt
 
+      # The country guides are git-ignored: rebuild the tree to find them.
+      - name: Build the tree from the published state
+        run: python tools/build_catalog.py --from-published
+
       - name: Run the documented queries against the publication
         run: python tests/test_doc_queries.py
