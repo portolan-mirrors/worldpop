@@ -8,6 +8,10 @@ One run:
    country's ``last_modified``. A country whose ``last_modified`` moved, or
    that is new, is re-harvested (its items, about 80, in one or two pages).
    Items of another release or an unknown product are left out and reported.
+   Nothing is deleted on upstream's word: an item, a country or a Hub band
+   that upstream stops listing is kept, marked in the state, and reported
+   every run while it is missing. A file the server answers with 404 is
+   dropped from its item (its record stays, marked).
    ``--max-countries`` caps a local run; the rest stay in ``pending``, which a
    later local run (without ``--from-published``) resumes, and neither
    publisher accepts a state with pending countries. CI runs uncapped.
@@ -77,6 +81,11 @@ def hub_age_sex_files() -> dict[str, list[str]]:
         d = upstream.get_json(f"{HUB}/rest/data/age_structures/{alias}?id={rec['id']}")["data"]
         out[str(d["popyear"])] = sorted(d["files"])
     return out
+
+
+def band_of(href: str, year: str) -> str:
+    """global_t_00_2025_CN_1km_R2025A_UA_v1.tif -> global_t_00"""
+    return href.rsplit("/", 1)[1].split(f"_{year}_")[0]
 
 
 def changed(old: dict | None, new: dict) -> bool:
@@ -167,11 +176,13 @@ def main() -> int:
         # Most collections missing at once is an API fault, not a change.
         raise SystemExit(f"the API lists {len(cols)} collections against {len(state['api'])} "
                          "mirrored; refusing to remove them")
-    for iso in gone:  # the mirror follows the API, as for items
-        for rec in state["items"].pop(iso, []):
-            state.setdefault("removed", {})[rec["id"]] = now()[:10]
-        state["api"].pop(iso)
-    summary["removed_countries"] = gone
+    # Nothing is deleted on upstream's word: a country the API stops listing
+    # keeps its records, marked, and is reported every run until it returns
+    # (it is then due, as its last_modified no longer matches).
+    for iso in gone:
+        if not state["api"][iso].get("gone"):
+            state["api"][iso].update(gone=True, last_modified=None)
+            summary["removed_countries"].append(iso)
     cap = len(due) if args.max_countries is None else args.max_countries
     todo, later = due[:cap], due[cap:]
     print(f"{len(cols)} API collections, {len(due)} due, {len(todo)} this run", flush=True)
@@ -195,17 +206,17 @@ def main() -> int:
         out_of_scope = sorted({f"{f['properties'].get('Release')} {f['properties'].get('project')} "
                                f"{f['properties'].get('resolution')}"
                                for f in feats if upstream.normalize(f, iso) is None})
-        # The mirror follows the API: an item the API no longer lists leaves
-        # the catalog. Each removal is recorded, and reported every run.
-        old_ids = {r["id"] for r in state["items"].get(iso, [])}
-        for rid in sorted(old_ids - {r["id"] for r in recs}):
-            state.setdefault("removed", {})[rid] = now()[:10]
+        # An item the API no longer lists is kept, marked, and reported
+        # every run while it is missing; one that returns is just updated.
+        new_ids = {r["id"] for r in recs}
+        kept = [r for r in state["items"].get(iso, []) if r["id"] not in new_ids]
         old = {a["href"] for rec in state["items"].get(iso, []) for a in rec["assets"].values()}
-        state["items"][iso] = sorted(recs, key=lambda r: r["id"])
+        state["items"][iso] = sorted(recs + kept, key=lambda r: r["id"])
         c = cols[iso]
         state["api"][iso] = {"title": c.get("title"), "last_modified": c.get("last_modified"),
-                             "out_of_scope": out_of_scope}
-        new = {a["href"] for rec in recs for a in rec["assets"].values()}
+                             "out_of_scope": out_of_scope,
+                             "unlisted": sorted(r["id"] for r in kept)}
+        new = {a["href"] for rec in state["items"][iso] for a in rec["assets"].values()}
         # A forced run without a change checks only files it has no record
         # of (all of them with --recheck-files); a changed country rechecks
         # all its files. A seed (--files-cache) trusts its fresh records.
@@ -220,9 +231,12 @@ def main() -> int:
         if c.get("out_of_scope"):
             summary["notices"].append(f"{iso}: the STAC API lists items this mirror does not carry "
                                       f"(release, product, resolution): {c['out_of_scope']}")
-    if state.get("removed"):
-        summary["notices"].append(f"items the STAC API no longer lists, removed from the mirror: "
-                                  f"{sorted(state['removed'])}")
+        if c.get("unlisted"):
+            summary["notices"].append(f"{iso}: {len(c['unlisted'])} items the STAC API no longer "
+                                      f"lists, kept as mirrored: {c['unlisted']}")
+        if c.get("gone"):
+            summary["notices"].append(f"{iso}: the STAC API no longer lists this country; "
+                                      "kept as mirrored")
 
     # 3. Files: HEAD what is new or re-harvested, then hash within the budget.
     product = products_of(state)
@@ -260,36 +274,41 @@ def main() -> int:
         info = upstream.head(href)
         g = state["global"].setdefault(str(year), {})
         if info.get("status") == 404:
-            # The COG this mirror made stays; the source asset is dropped.
+            # The COG this mirror made stays and its source asset is dropped;
+            # the source's record (size, sha256) is kept, marked missing.
             if state["files"].get(href, {}).get("status") != 404:
                 summary["files_changed"] += 1
-            state["files"][href] = info
+            state["files"][href] = {**state["files"].get(href, {}), "status": 404}
             summary["notices"].append(f"the global mosaic {href} is gone (404); its COG is kept")
         elif changed(state["files"].get(href), info) or not g.get("cog"):
             rebuild_years.append(year)
-    # The Hub's global age and sex lists, followed as they are; a file the
-    # Hub drops is recorded as removed, like an API item.
+    # The Hub's global age and sex lists, merged by band: a band's new URL
+    # replaces its old one; a band or year the Hub drops is kept, marked, and
+    # reported every run while it is missing. Every kept file is HEADed.
     try:
         hub = hub_age_sex_files()
     except Exception as exc:  # noqa: BLE001 - kept as published, tried next run
         hub = None
         print(f"the WorldPop Hub age and sex list could not be read ({exc}); kept as published")
     if hub is not None:
-        for year, g in state["global"].items():
-            for href in sorted(set(g.get("age_sex", [])) - set(hub.get(year, []))):
-                state.setdefault("removed", {})[href.rsplit("/", 1)[1]] = now()[:10]
-                summary["files_changed"] += 1
-            if year not in hub:
-                g.pop("age_sex", None)
-        for year, files in sorted(hub.items()):
+        for year in sorted(set(hub) | {y for y, g in state["global"].items() if g.get("age_sex")}):
             g = state["global"].setdefault(year, {})
-            if g.get("age_sex") != files:
+            old = {band_of(h, year): h for h in g.get("age_sex", [])}
+            new = {band_of(h, year): h for h in hub.get(year, [])}
+            g["age_sex_unlisted"] = sorted(set(old) - set(new))
+            merged = sorted({**old, **new}.values())
+            if merged != g.get("age_sex"):
                 summary["files_changed"] += 1
-            g["age_sex"] = files
-            for href, info in upstream.map_bounded(upstream.head, files, args.workers):
-                if changed(state["files"].get(href), info) or href not in state["files"]:
-                    summary["files_changed"] += 1
-                    state["files"][href] = info
+            g["age_sex"] = merged
+    for year, g in sorted(state["global"].items()):
+        if g.get("age_sex_unlisted"):
+            summary["notices"].append(f"the Hub no longer lists the global age and sex bands "
+                                      f"{g['age_sex_unlisted']} of {year}; kept as mirrored")
+        for href, info in upstream.map_bounded(upstream.head, g.get("age_sex", []), args.workers):
+            if changed(state["files"].get(href), info) or href not in state["files"]:
+                summary["files_changed"] += 1
+                state["files"][href] = {**state["files"].get(href, {}), **info} \
+                    if info.get("status") == 404 else info
     if rebuild_years:
         save_state(state)
         subprocess.run([PY, str(Path(__file__).parent / "make_global_cogs.py"), "--force",

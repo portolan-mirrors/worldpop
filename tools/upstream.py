@@ -72,13 +72,20 @@ def collections() -> list[dict]:
 
 
 def items(cid: str) -> list[dict]:
-    url, feats = f"{API}/collections/{cid}/items?limit=100", []
+    """Every item of one collection. Fails unless the pages add up to the
+    count the API reports, so a truncated listing is never taken as a change."""
+    url, feats, matched = f"{API}/collections/{cid}/items?limit=100", [], None
     while url:
         d = get_json(url)
         feats += d["features"]
+        matched = d.get("numberMatched", d.get("context", {}).get("matched", matched))
         url = next((link["href"] for link in d.get("links", []) if link.get("rel") == "next"),
                    None)
         time.sleep(0.2)
+    if matched is not None and len(feats) != int(matched):
+        raise IOError(f"{cid}: the API matched {matched} items and returned {len(feats)}")
+    if len({f["id"] for f in feats}) != len(feats):
+        raise IOError(f"{cid}: the API returned duplicate items")
     return feats
 
 

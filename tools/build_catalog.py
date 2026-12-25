@@ -186,9 +186,14 @@ def asset_description(cid: str, key: str, rec: dict) -> str:
     return f"Estimated number of people per cell, {where} (WorldPop R2025A, constrained)."
 
 
+def usable(info: dict | None) -> bool:
+    """A file the server had at the last check."""
+    return bool(info) and info.get("status") != 404 and bool(info.get("size"))
+
+
 def asset_for(cid: str, rec: dict, key: str, a: dict, files: dict) -> dict | None:
     info = files.get(a["href"])
-    if not info or info.get("status") == 404 or not info.get("size"):
+    if not usable(info):
         return None
     is_zip = a["href"].endswith(".zip")
     # WorldPop's GeoTIFFs are the data, and upstream originals that are not
@@ -309,7 +314,8 @@ def global_item(year: int, g: dict, files: dict) -> dict:
                 {"rel": "cite-as", "href": f"https://doi.org/{GLOBAL['doi']}",
                  "type": "text/html", "title": f"DOI {GLOBAL['doi']}"},
             ],
-            "assets": {"data": data, "source": source}}
+            # A source the server no longer has is not advertised.
+            "assets": {"data": data, **({"source": source} if usable(files.get(src)) else {})}}
 
 
 AGE_LABEL = {"00": "0 to 12 months", "01": "1 to 4 years", "90": "90 years and over"}
@@ -327,7 +333,7 @@ def agesex_global_item(year: int, hrefs: list[str], files: dict, grid: dict) -> 
         sex, age = name.split("_")[1:3]
         key = f"{SEX[sex]}_{age}"
         info = files.get(h)
-        if not info or not info.get("size"):
+        if not usable(info):
             dropped.append(h)
             continue
         assets[key] = {"href": h, "type": GEOTIFF, "roles": ["data", "source"],
@@ -394,7 +400,7 @@ def doc_asset(key: str, state: dict) -> dict | None:
                            "The census and projection inputs WorldPop used for each country."),
     }[key]
     info = state["files"].get(href)
-    if not info or not info.get("size"):
+    if not usable(info):
         return None
     return {"href": href, "type": typ, "roles": ["metadata"], "title": title,
             "description": desc, **file_fields(info)}
