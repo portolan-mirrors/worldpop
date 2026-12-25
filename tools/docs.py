@@ -603,8 +603,8 @@ def gaps_line(cid: str) -> list[str]:
     if not f.get("no_sex_totals") and not f.get("other_gaps"):
         return []
     return [f"- {f['no_sex_totals']} of the {f['items']} items have no `total_female` or "
-            f"`total_male`, and {f['other_gaps']} more lack some other band (the file is missing "
-            "upstream); check for NULL asset structs."]
+            f"`total_male`, and {f['other_gaps']} more lack some other band; check for NULL "
+            "asset structs."]
 
 
 def collection_agents(cid: str, coll: dict) -> str:

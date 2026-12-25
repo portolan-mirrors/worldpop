@@ -121,17 +121,24 @@ def dug_strips(paths: list[Path], tmp: Path):
             yield row, np.moveaxis(lut[a], -1, 0)
 
 
+# How many sources a theme must have (the DUG mosaic takes what there is).
+NEEDED = {"population": 1, "under5": 2}
+
+
 def theme_sources(theme: str, state: dict) -> list[str]:
-    """The upstream files an overview theme is drawn from (2025 inputs)."""
+    """The upstream files an overview theme is drawn from (2025 inputs that
+    the server has: a file answered with 404 is left out)."""
     if theme == "population":
-        return [GLOBAL["source"].format(year=2025)]
-    if theme == "under5":
-        return [h for h in state["global"].get("2025", {}).get("age_sex", [])
-                if "/global_t_00_" in h or "/global_t_01_" in h]
-    return sorted(rec["assets"]["grid_l2"]["href"] for recs in state["items"].values()
-                  for rec in recs if rec["product"] == "degree-of-urbanisation"
-                  and rec["year"] == 2025 and "grid_l2" in rec["assets"]
-                  and state["files"].get(rec["assets"]["grid_l2"]["href"], {}).get("size"))
+        hrefs = [GLOBAL["source"].format(year=2025)]
+    elif theme == "under5":
+        hrefs = [h for h in state["global"].get("2025", {}).get("age_sex", [])
+                 if "/global_t_00_" in h or "/global_t_01_" in h]
+    else:
+        hrefs = sorted(rec["assets"]["grid_l2"]["href"] for recs in state["items"].values()
+                       for rec in recs if rec["product"] == "degree-of-urbanisation"
+                       and rec["year"] == 2025 and "grid_l2" in rec["assets"])
+    return [h for h in hrefs if state["files"].get(h, {}).get("size")
+            and state["files"][h].get("status") != 404]
 
 
 def source_versions(theme: str, state: dict) -> dict[str, str | None]:
@@ -152,7 +159,7 @@ def main() -> int:
         if args.theme == "population":
             strips = strips_from([local(h, args.cache, tmp, state["files"].get(h, {}).get("etag")) for h in hrefs], POP_BINS)
         elif args.theme == "under5":
-            if len(hrefs) != 2:
+            if len(hrefs) != NEEDED["under5"]:
                 raise SystemExit(f"expected the t_00 and t_01 mosaics, found {hrefs}")
             strips = strips_from([local(h, args.cache, tmp, state["files"].get(h, {}).get("etag")) for h in hrefs], U5_BINS)
         else:

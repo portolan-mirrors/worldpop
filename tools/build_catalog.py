@@ -625,14 +625,14 @@ def build(from_published: bool = False) -> dict:
             raise SystemExit(f"{cid}: {len(rows)} items for {n_expected} records")
         write_parquet(cdir / "items.parquet", rows)
         # Counts the guides quote: items missing some of the usual assets.
-        keys = set().union(*(it["assets"] for it in all_items))
+        keys = set().union(*(it["assets"] for it in all_items)) - {"archive"}
         docs.FACTS[cid] = {
             "items": len(all_items),
             "no_sex_totals": sum(1 for it in all_items
                                  if not {"total_female", "total_male"} <= set(it["assets"])),
             "other_gaps": sum(1 for it in all_items
                               if {"total_female", "total_male"} <= set(it["assets"])
-                              and set(it["assets"]) != keys),
+                              and not keys <= set(it["assets"])),
             "max_band_bytes": max((a.get("file:size", 0) for it in all_items
                                    for k, a in it["assets"].items() if k != "archive"), default=0),
         }

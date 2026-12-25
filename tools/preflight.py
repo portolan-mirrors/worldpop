@@ -30,8 +30,8 @@ REQUIRED_ASSETS = ("items", "overview")
 
 def check_local(owner: str, base: Path, assets: dict, out: list[str],
                 hosted: set[str] = frozenset()) -> None:
-    """``hosted``: checksums of rasters the published state records, which a
-    tree rebuilt from that state may lack on disk."""
+    """``hosted``: (path under catalog/, checksum) of each raster the published
+    state records; a tree rebuilt from that state may lack those on disk."""
     for key, asset in assets.items():
         href = asset.get("href", "")
         if not isinstance(href, str) or not href.strip():
@@ -41,7 +41,9 @@ def check_local(owner: str, base: Path, assets: dict, out: list[str],
             continue
         local = (base / href).resolve()
         if not local.exists():
-            if not (href.endswith(".tif") and asset.get("file:checksum") in hosted):
+            rel = local.relative_to(CATALOG.resolve()).as_posix() \
+                if local.is_relative_to(CATALOG.resolve()) else None
+            if (rel, asset.get("file:checksum")) not in hosted:
                 out.append(f"{owner}: {href} is declared but not on disk")
             continue
         if not local.is_file():
@@ -56,10 +58,10 @@ def check_local(owner: str, base: Path, assets: dict, out: list[str],
             out.append(f"{owner}: {href} does not match its file:checksum (stale local copy?)")
 
 
-def published_rasters() -> set[str]:
-    """Checksums of the overviews and COGs the *published* state records:
-    the only rasters that may be absent locally, because the bucket already
-    holds those exact bytes. Nothing is published yet: an empty set."""
+def published_rasters() -> set[tuple[str, str]]:
+    """(path, checksum) of the overviews and COGs the *published* state
+    records: the only files that may be absent locally, because the bucket
+    already holds those bytes at that path. Nothing published: empty."""
     import gzip
     import urllib.error
     import urllib.request
@@ -71,9 +73,17 @@ def published_rasters() -> set[str]:
         if exc.code in (403, 404):
             return set()
         raise
-    out = {multihash(o["sha256"]) for o in pub.get("overviews", {}).values() if o.get("sha256")}
-    out |= {multihash(g["cog"]["sha256"]) for g in pub.get("global", {}).values()
-            if g.get("cog", {}).get("sha256")}
+    from build_catalog import OVERVIEW_THEME
+    from common import GLOBAL
+    out = set()
+    for theme, o in pub.get("overviews", {}).items():
+        for cid, t in OVERVIEW_THEME.items():
+            if t == theme and o.get("sha256"):
+                out.add((f"{cid}/overview.tif", multihash(o["sha256"])))
+    for year, g in pub.get("global", {}).items():
+        if g.get("cog", {}).get("sha256"):
+            stem = GLOBAL["source"].format(year=year).rsplit("/", 1)[1][:-4]
+            out.add((f"{GLOBAL['id']}/{stem}/{stem}.tif", multihash(g["cog"]["sha256"])))
     return out
 
 

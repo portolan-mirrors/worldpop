@@ -48,7 +48,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import upstream  # noqa: E402
-from common import (CATALOG, CENSUS_SOURCES, DATA, GLOBAL, HUB, PRODUCTS, RELEASE, RELEASE_STATEMENT,  # noqa: E402
+from common import (CATALOG, CENSUS_SOURCES, DATA, GLOBAL, HUB, PRODUCTS, RELEASE_STATEMENT,  # noqa: E402
                     STATE_FILE, WORK, YEARS, load_state, save_state)
 
 SUMMARY = WORK / "sync" / "summary.json"
@@ -135,15 +135,17 @@ def main() -> int:
     ap.add_argument("--cache", type=Path, help="folder of downloads laid out as data.worldpop.org")
     ap.add_argument("--stac-cache", type=Path, help="folder of <ISO>.json raw item lists (seeding)")
     ap.add_argument("--files-cache", type=Path, nargs="*", default=[],
-                    help="JSONL file records to prefill (seeding)")
+                    help="with --bootstrap: JSONL file records measured for this seed")
     args = ap.parse_args()
+    if args.files_cache and not (args.bootstrap and not args.from_published):
+        ap.error("--files-cache seeds a new state: use it with --bootstrap, not --from-published")
 
     if args.from_published:
         state = load_published(args.bootstrap, write=not args.dry_run)
-    elif STATE_FILE.exists():
-        state = load_state()
     elif args.bootstrap:
         state = empty_state()
+    elif STATE_FILE.exists():
+        state = load_state()
     else:
         raise SystemExit(f"no {STATE_FILE}: use --from-published, or --bootstrap to start empty")
     unfinished = state.get("build") == "started"
@@ -172,7 +174,7 @@ def main() -> int:
         print(json.dumps({"due": due, "removed": gone, "global_mosaics_changed": mosaics,
                           "unfinished_build": unfinished}, indent=1))
         return 0
-    recheck, releases, unknown = set(), set(), set()
+    recheck = set()
     # From here on every save of the state says the build is unfinished,
     # until the end of a successful build marks it complete.
     state["build"] = "started"
@@ -181,22 +183,25 @@ def main() -> int:
         raw_path = args.stac_cache / f"{iso}.json" if args.stac_cache else None
         feats = json.loads(raw_path.read_text()) if raw_path and raw_path.exists() else upstream.items(iso)
         recs = [r for r in (upstream.normalize(f, iso) for f in feats) if r]
-        releases |= {f["properties"].get("Release") for f in feats} - {RELEASE}
-        unknown |= {(f["properties"].get("project"), f["properties"].get("resolution"))
-                    for f in feats if upstream.product_of(f["properties"].get("project"),
-                                                          f["properties"].get("resolution")) is None}
-        if not recs and state["items"].get(iso):
-            # The country no longer lists R2025A items (a new release, or an
-            # API fault): keep what the mirror has, and report it.
-            summary["notices"].append(f"{iso} lists no R2025A items any more; kept as mirrored")
-            continue
+        # What the mirror leaves out is recorded per country, so the notice
+        # repeats every run while it holds (the report job dedupes it).
+        out_of_scope = sorted({f"{f['properties'].get('Release')} {f['properties'].get('project')} "
+                               f"{f['properties'].get('resolution')}"
+                               for f in feats if upstream.normalize(f, iso) is None})
+        # A product the country no longer lists in R2025A (a new release, or
+        # an API fault) keeps its mirrored records, and is reported.
+        have = {r["product"] for r in recs}
+        kept = [r for r in state["items"].get(iso, []) if r["product"] not in have]
         old = {a["href"] for rec in state["items"].get(iso, []) for a in rec["assets"].values()}
-        state["items"][iso] = sorted(recs, key=lambda r: r["id"])
+        state["items"][iso] = sorted(recs + kept, key=lambda r: r["id"])
         c = cols[iso]
-        state["api"][iso] = {"title": c.get("title"), "last_modified": c.get("last_modified")}
+        state["api"][iso] = {"title": c.get("title"), "last_modified": c.get("last_modified"),
+                             "out_of_scope": out_of_scope,
+                             "kept": sorted({r["product"] for r in kept})}
         new = {a["href"] for rec in recs for a in rec["assets"].values()}
-        # A seeded or forced run checks only files it has no record of (and
-        # every file with --recheck-files); a changed country rechecks all.
+        # A forced run without a change checks only files it has no record
+        # of (all of them with --recheck-files); a changed country rechecks
+        # all its files. A seed (--files-cache) trusts its fresh records.
         if args.files_cache or (args.force and iso not in changed_lm and not args.recheck_files):
             recheck |= new - old - set(state["files"])
         else:
@@ -204,19 +209,19 @@ def main() -> int:
         summary["harvested"].append(iso)
     state["pending"] = later
     summary["pending"] = later
-    if releases:
-        summary["notices"].append(f"the STAC API lists items of other releases: {sorted(map(str, releases))}")
-    if unknown:
-        summary["notices"].append(f"the STAC API lists products this mirror does not carry: "
-                                  f"{sorted(map(str, unknown))}")
+    for iso, c in sorted(state["api"].items()):
+        if c.get("out_of_scope"):
+            summary["notices"].append(f"{iso}: the STAC API lists items this mirror does not carry "
+                                      f"(release, product, resolution): {c['out_of_scope']}")
+        if c.get("kept"):
+            summary["notices"].append(f"{iso}: no R2025A items any more for {c['kept']}; "
+                                      "kept as mirrored")
 
     # 3. Files: HEAD what is new or re-harvested, then hash within the budget.
     product = products_of(state)
     docs = [RELEASE_STATEMENT, CENSUS_SOURCES]
     heads = sorted((recheck | {h for h in product if h not in state["files"]}
                     | {d for d in docs if d not in state["files"]}))
-    if args.files_cache:
-        heads = [h for h in heads if h not in state["files"]]
     print(f"HEAD {len(heads)} files", flush=True)
     for href, info in upstream.map_bounded(upstream.head, heads, args.workers):
         old = state["files"].get(href)
@@ -241,31 +246,40 @@ def main() -> int:
         summary["hashed_bytes"] += info.get("size", 0)
     summary["unhashed_backlog"] = len(need) - len(batch)
 
-    # 4. Global mosaics
+    # 4. Global mosaics. One that is gone upstream keeps its COG, reported.
     rebuild_years = []
     for year in YEARS:
         href = GLOBAL["source"].format(year=year)
         info = upstream.head(href)
         g = state["global"].setdefault(str(year), {})
-        if changed(state["files"].get(href), info) or not g.get("cog"):
+        if info.get("status") == 404:
+            summary["notices"].append(f"the global mosaic {href} is gone (404); its COG is kept")
+        elif changed(state["files"].get(href), info) or not g.get("cog"):
             rebuild_years.append(year)
+    # The Hub's global age and sex lists: files it adds are added; a year or
+    # file it drops is kept as mirrored, and reported.
     try:
         hub = hub_age_sex_files()
-    except Exception as exc:
-        hub = {}
+    except Exception as exc:  # noqa: BLE001 - kept as published, tried next run
+        hub = None
         print(f"the WorldPop Hub age and sex list could not be read ({exc}); kept as published")
-    for year in sorted(set(state["global"]) - set(hub)) if hub else []:
-        if state["global"][year].pop("age_sex", None):
-            summary["files_changed"] += 1  # the Hub no longer lists this year
-    for year, files in hub.items():
-        g = state["global"].setdefault(year, {})
-        if g.get("age_sex") != files:
-            summary["files_changed"] += 1  # the Hub added or removed a file
-        g["age_sex"] = files
-        for href, info in upstream.map_bounded(upstream.head, files, args.workers):
-            if changed(state["files"].get(href), info) or href not in state["files"]:
+    if hub is not None:
+        for year in sorted(y for y, g in state["global"].items() if g.get("age_sex") and y not in hub):
+            summary["notices"].append(f"the Hub no longer lists global age and sex files for {year}; "
+                                      "kept as mirrored")
+        for year, files in sorted(hub.items()):
+            g = state["global"].setdefault(year, {})
+            old_files = set(g.get("age_sex", []))
+            if old_files - set(files):
+                summary["notices"].append(f"the Hub no longer lists {len(old_files - set(files))} "
+                                          f"global age and sex files of {year}; kept as mirrored")
+            if set(files) - old_files:
                 summary["files_changed"] += 1
-                state["files"][href] = info
+            g["age_sex"] = sorted(old_files | set(files))
+            for href, info in upstream.map_bounded(upstream.head, g["age_sex"], args.workers):
+                if changed(state["files"].get(href), info) or href not in state["files"]:
+                    summary["files_changed"] += 1
+                    state["files"][href] = info
     if rebuild_years:
         save_state(state)
         subprocess.run([PY, str(Path(__file__).parent / "make_global_cogs.py"), "--force",
@@ -275,9 +289,17 @@ def main() -> int:
 
     # 5. Overviews whose sources (by ETag) differ from the ones they were drawn
     # from, or that are missing.
-    from make_overview import source_versions
-    themes = {t for t in ("population", "under5", "dug")
-              if state["overviews"].get(t, {}).get("sources") != source_versions(t, state)}
+    from make_overview import NEEDED, source_versions
+    themes = set()
+    for t in ("population", "under5", "dug"):
+        sources = source_versions(t, state)
+        if state["overviews"].get(t, {}).get("sources") == sources:
+            continue
+        if NEEDED.get(t) and len(sources) != NEEDED[t]:
+            summary["notices"].append(f"the {t} overview needs {NEEDED[t]} upstream files and "
+                                      f"{len(sources)} are available; the published one is kept")
+            continue
+        themes.add(t)
 
     # 6. Notices: new releases or global products are reported, not added.
     for base, known in ((f"{DATA}/GIS/Population/Global_2015_2030/", KNOWN_RELEASES),
@@ -317,11 +339,13 @@ def main() -> int:
         state = load_state()
         import build_catalog
         build_catalog.build()
-        if summary["overviews"] or unfinished:
-            # An unfinished build may have stopped before its thumbnails.
-            from build_catalog import OVERVIEW_THEME
-            dirs = [str(CATALOG / c) for c, t in OVERVIEW_THEME.items()
-                    if unfinished or t in summary["overviews"]]
+        # An unfinished build may have stopped before its thumbnails: redo
+        # those whose overview is on disk (a tree rebuilt from the published
+        # state has none for the overviews it did not redraw).
+        from build_catalog import OVERVIEW_THEME
+        dirs = [str(CATALOG / c) for c, t in OVERVIEW_THEME.items()
+                if t in summary["overviews"] or (unfinished and (CATALOG / c / "overview.tif").exists())]
+        if dirs:
             subprocess.run([PY, str(Path(__file__).parent / "make_thumbnail.py"), *dirs], check=True)
             build_catalog.build()
         state = load_state()
