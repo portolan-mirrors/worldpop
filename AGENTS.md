@@ -28,47 +28,69 @@ Files between `ops-sync` markers are synced from [portolan-ops](https://github.c
 One canonical home per fact. If a value like a color, URL, or policy line exists in portolan-ops, link to it rather than copying it.
 <!-- ops-sync:end -->
 
-## This Repository
+# WorldPop R2025A: git-backed Portolan mirror
 
-A template for a git-backed Portolan catalog. Repositories created from it
-inherit everything here, so a mistake in this file propagates.
+The tools and the tracked metadata of a Portolan catalog of WorldPop's R2025A
+gridded population, built from the WorldPop STAC API
+(<https://api.stac.worldpop.org>) and published to Source Cooperative at
+`s3://portolan-mirrors/worldpop`, served at
+<https://data.source.coop/portolan-mirrors/worldpop/catalog.json>.
+Tracking issue: [portolan-data#147](https://github.com/portolan-sdi/portolan-data/issues/147).
+Contact: nissim@radiant.earth.
 
-### The publish boundary
+WorldPop's rasters (about 10 TB) are never copied: items link them in place on
+data.worldpop.org. The only data this repository publishes are the COG copies
+of the 16 global 1 km population mosaics (about 5 GB), three overview COGs,
+the item indexes and the metadata.
 
-`catalog/` is the published catalog. Everything in it is published, and
-nothing outside it ever is. Do not move a file into `catalog/` to make it
-publish, and do not add a path outside `publish_dir` to `tools/publish.py`.
-The boundary is the only thing standing between a scratch file and a public
-bucket, and it holds because it is structural rather than a list of
-exclusions.
+### Edit the generator, not its output
 
-### Data never enters git
+`tools/build_catalog.py` writes every STAC object under `catalog/`;
+`tools/docs.py` writes every README.md, AGENTS.md and style. Product facts
+(DOIs, citations, Hub pages) live in `tools/common.py`. Nothing under
+`catalog/` is hand-written. The country subcatalogs, item JSON,
+`items.parquet`, the overviews and the global COGs are git-ignored: they are
+built and published, never committed. Every claim in a published agent guide
+is quoted from WorldPop (release statement, Hub, STAC API), from the GHSL Data
+Package 2023, or measured by this mirror.
 
-Never commit a GeoParquet, COG, PMTiles, Zarr, or COPC file. If a gate needs
-bytes to check, generate them in CI. Git keeps every version of a binary
-forever and deleting it later reclaims nothing.
+### State
 
-### The conformance allow-list
+`work/state/state.json.gz` holds every upstream item this catalog uses
+(normalized), the size, ETag, Last-Modified and (for the population and
+urbanisation products) sha256 of every linked file, the global COGs and the
+overviews. It is published at `sync/state.json.gz`.
+`tools/build_catalog.py --from-published` rebuilds the whole tree from it.
+Never hand-edit it. Its `pending` field lists countries a sync has not
+re-harvested yet.
 
-`ACCEPTED` in `tests/test_conformance.py` ships empty. Never add an entry
-without a matching row in `docs/conformance.md` giving the rule, where it
-fires, why it is accepted, and the issue tracking its removal.
+### Sync
 
-### Published agent guides
+`tools/sync.py` (weekly in `.github/workflows/sync.yml`) compares each API
+collection's `last_modified` with the state, re-harvests the countries that
+changed, checks their files with HEAD, re-hashes changed files within a
+budget, re-converts a changed global mosaic, and rebuilds the tree. New
+WorldPop releases or products are reported in an issue and never added
+automatically. Be polite to WorldPop's server: it answers 503 under load, so
+keep `--workers` at 4 or fewer.
 
-Every claim in a `catalog/**/AGENTS.md` is either quoted from a source or
-measured from the data. An invented join key or column name produces a
-confident wrong answer that nothing downstream catches.
+### Publishing
 
-### The links back to this repository
+CI publishes: `.github/workflows/sync.yml` and `.github/workflows/publish.yml`
+(on every push to main, while that commit is still the tip), both with the
+org's OIDC role. To publish by hand from the VM:
 
-`catalog/catalog.json` ships a `vcs` link and an `issues` link. Both hrefs are
-setup placeholders, so `tests/test_setup.py` catches a half-edited repository.
-The Portolan spec recommends these two links for a git-backed catalog. See
-[git-backed catalogs](https://github.com/portolan-sdi/portolan-spec/blob/main/specs/best-practices/git-backed-catalogs.md),
-which merged in August 2026.
+```bash
+eval "$(~/.cargo/bin/source-coop creds --format env)"
+env -u AWS_PROFILE .venv/bin/python tools/publish.py --via-proxy --confirm \
+  && env -u AWS_PROFILE .venv/bin/python tools/publish_state.py --via-proxy --confirm
+```
 
-Keep both hrefs absolute. The repository sits outside the published catalog,
-so a relative href resolves against the public base URL. Each placeholder
-holds a `://`, because `tests/test_links.py` treats an href without one as a
-path and looks for it on disk.
+`tools/publish.py` runs `tools/preflight.py` first, uploads only changed
+files and never deletes. This repository does not use `portolan push`.
+
+### Gates
+
+`python tests/run_all.py` runs the link, publish, index, sync, STAC schema and
+rashid gates. `python tests/test_doc_queries.py` runs every documented query
+against the publication (CI runs it after each publish and weekly).

@@ -41,4 +41,8 @@ for path in sorted(base.rglob("*.json")):
 if not paths:
     raise SystemExit(f"no STAC objects found in {config['publish_dir']}/")
 
-raise SystemExit(subprocess.run([validator, *paths]).returncode)
+# Batches keep the command line under the OS limit on a tree of ~20,000 items.
+failed = 0
+for i in range(0, len(paths), 1500):
+    failed |= subprocess.run([validator, *paths[i:i + 1500]]).returncode
+raise SystemExit(failed)

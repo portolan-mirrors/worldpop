@@ -1,97 +1,72 @@
-# Portolan Catalog Template
+# WorldPop R2025A: a Portolan mirror
 
-A starting point for a [Portolan](https://www.portolan-sdi.org/) catalog whose
-metadata lives in git. Click **Use this template**, work through
-[SETUP.md](SETUP.md), and you have a repository whose CI validates every change
-before it publishes.
+[Open in data browser](https://browser.portolan-sdi.org/#/external/data.source.coop/portolan-mirrors/worldpop/catalog.json) · [Published catalog](https://data.source.coop/portolan-mirrors/worldpop/catalog.json) · [Hosting repository](https://source.coop/portolan-mirrors/worldpop) · [Report a problem](https://github.com/portolan-mirrors/worldpop/issues)
 
-**`catalog/` is the published catalog.** Everything in it is published.
-Everything outside it never is. That boundary is the whole publish contract,
-and `tools/publish.py` has no flag or config key that widens it.
+This repository builds and maintains a [Portolan](https://www.portolan-sdi.org/) catalog of
+[WorldPop](https://www.worldpop.org)'s R2025A Global2 gridded population: people per 100 m and
+1 km cell, by sex and age group, and Degree of Urbanisation classes, for every year from 2015 to
+2030 and every country WorldPop modelled. Tracking issue:
+[portolan-data#147](https://github.com/portolan-sdi/portolan-data/issues/147).
 
-## Three kinds of file
+The catalog is built from WorldPop's own [STAC API](https://api.stac.worldpop.org) and links
+WorldPop's GeoTIFFs where they are, on data.worldpop.org. That server serves whole files only (no
+range reads, no CORS), and the files are not COGs, so this mirror adds:
 
-| Kind | Where | Example |
-|---|---|---|
-| Tracked and published | inside `catalog/` | STAC JSON, `README.md`, `AGENTS.md`, thumbnails, logos |
-| Tracked, never published | outside `catalog/` | `tools/`, `tests/`, `docs/`, this README, `catalog.publish.yaml` |
-| Neither | gitignored | GeoParquet, COGs, PMTiles, credentials |
+- one subcatalog per country and an `items.parquet` (stac-geoparquet) index per collection;
+- COG copies of the 16 global 1 km population mosaics, hosted on Source Cooperative;
+- the global age and sex mosaics, which the WorldPop Hub lists but the STAC API does not;
+- three global overview COGs, styles and thumbnails;
+- file sizes for every file, and sha256 checksums for the population and urbanisation files.
 
-The data lives in object storage next to the published metadata. The
-repository references it by URL and never stores it.
+The data is [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) from WorldPop, University of
+Southampton. Cite it as each collection's README says.
 
-## Layout
+## Collections
 
-| Path | What it is |
+| Collection | What |
 |---|---|
-| `catalog/` | The published tree, synced 1:1 to object storage |
-| `catalog.publish.yaml` | Where it publishes, and under what public URL |
-| `tools/publish.py` | The sync. Dry run by default |
-| `tools/upload_data.py` | The data upload. Dry run by default |
-| `tests/` | The gates CI runs on every pull request |
-| `docs/conformance.md` | Any validator finding this catalog accepts, and why |
-| `SETUP.md` | The checklist. Delete it when you are done |
+| `population-100m` | People per 100 m cell, per country and year |
+| `population-1km` | People per 1 km cell, per country and year |
+| `age-sex-100m` | People per 100 m cell by sex and age group |
+| `age-sex-1km` | People per 1 km cell by sex and age group |
+| `degree-of-urbanisation` | GHS-DUG classes per 1 km cell (Mollweide) |
+| `global-population-1km` | World population per 1 km cell, as COGs hosted here |
+| `age-sex-global-1km` | World age and sex structure per 1 km cell |
 
-## Publish
+## Children under five in one district
 
-```bash
-python3 tools/publish.py            # dry run: what would change
-python3 tools/publish.py --confirm  # upload; needs AWS credentials
-```
+The issue asked for a query that reads the under-five count of one district in 2025. The
+[age-sex-100m README](catalog/age-sex-100m/README.md#quickstart-children-under-five-in-one-district)
+has the script: DuckDB finds the two under-five rasters in `items.parquet`, and rasterio sums them
+inside a geoBoundaries polygon.
 
-It never deletes. Removing a file from `catalog/` does not unpublish it, so
-delete the object yourself if that is what you meant.
+## How this mirror stays current
 
-## Upload the data
+`.github/workflows/sync.yml` runs `tools/sync.py` every Monday, with no person in the loop:
 
-The data is too large for git, so it lives outside `catalog/`.
-`tools/upload_data.py` carries it to the same bucket prefix. Set `data_dir` in
-`catalog.publish.yaml` to the directory that holds it.
+1. It fetches the published state (`sync/state.json.gz`) and one page of the STAC API,
+   `/collections`, which gives every country's `last_modified`.
+2. A country whose `last_modified` moved is re-harvested, and its files are checked with HEAD.
+   Changed population and urbanisation files are re-hashed by download, up to 20 GB a run.
+3. It checks the 16 global population mosaics with HEAD and re-converts any that changed, and
+   reads the Hub's list of global age and sex files.
+4. If anything changed, it rebuilds the overviews whose 2025 input changed, regenerates the tree,
+   runs the gates, publishes the catalog and then the state, and commits the tracked files in a
+   second job without cloud credentials. A week with no change publishes nothing.
+5. A new WorldPop release folder, or files in the R2025A `global/` folders (empty when this mirror
+   was built), opens an issue for a person to review. New products are never added on their own.
 
-```bash
-python3 tools/upload_data.py            # dry run: what would change
-python3 tools/upload_data.py --confirm  # upload; needs AWS credentials
-```
+It publishes with the portolan-mirrors OIDC role, so the repository holds no secrets.
+`.github/workflows/publish.yml` republishes main after each merge, and
+`.github/workflows/docs-check.yml` runs the documented queries every week.
 
-Both scripts share one set of rules. `upload_data.py` imports the sentinel
-guard, the content types, the change detection, and the upload pool from
-`publish.py`. It changes one thing, the directory it walks. Only the suffixes
-in its allow-list upload, so staged scratch files stay out of the bucket.
+## Working on it
 
-## Test
-
-```bash
-python3 tests/run_all.py
-```
-
-| Gate | What it checks |
-|---|---|
-| `test_setup.py` | Template placeholders are all edited, or all untouched |
-| `test_links.py` | Every relative link and asset href resolves |
-| `test_publish.py` | Nothing outside `catalog/` can be uploaded |
-| `test_upload_data.py` | Only staged files with an allowed suffix upload |
-| `test_stac_valid.py` | Valid STAC 1.1.0 and declared extensions, via `stac-node-validator` |
-| `test_conformance.py` | Portolan conformance, via `rashid` |
-
-Both validator gates fail when their tools are absent. CI installs both.
-For local runs, install them first (Node.js 22.12.0 or newer is required):
+See [AGENTS.md](AGENTS.md) for the layout, the state, the gates and how to publish by hand.
 
 ```bash
-python -m pip install 'rashid>=0.5.2,<0.6.0'
-npm install --global stac-node-validator@2.0.0
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt 'rashid>=0.5.2,<0.6.0'
+.venv/bin/python tools/build_catalog.py --from-published   # rebuild the tree
+.venv/bin/python tests/run_all.py                           # gates
+.venv/bin/python tools/sync.py --dry-run                    # what the next sync would do
 ```
-
-## What this template does not decide
-
-How a published catalog points back at the repository that maintains it. Three
-encodings are in use across real catalogs and none is standardized, so this
-template ships none of them rather than freezing one in by default. The
-tradeoffs are in
-[portolan-spec#145](https://github.com/portolan-sdi/portolan-spec/issues/145)
-and in the
-[git-backed catalogs guidance](https://github.com/portolan-sdi/portolan-spec/blob/main/specs/best-practices/git-backed-catalogs.md).
-
-## License
-
-Apache-2.0, covering the tooling in this repository. The data you catalog
-carries its own license, which belongs in `catalog/README.md`.

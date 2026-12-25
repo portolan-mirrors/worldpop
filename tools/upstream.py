@@ -1,0 +1,215 @@
+"""Read WorldPop's STAC API and file server, politely.
+
+The STAC API (api.stac.worldpop.org) has one collection per country. Each
+collection's items are that country's files for one product and one year.
+The files are on data.worldpop.org, an Apache server that ignores HTTP Range
+requests and sends no CORS headers. Its ETag is Apache's inode-size-mtime
+string, not a content hash, so a sha256 needs a full download.
+
+Every request goes through one ``requests.Session`` per thread, with
+retries and backoff on errors and 503s (the server answers 503 under load).
+Concurrency is the caller's choice; keep it at a handful of workers.
+"""
+from __future__ import annotations
+
+import hashlib
+import re
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
+from html.parser import HTMLParser
+
+import requests
+
+from common import API, DATA, USER_AGENT, product_of
+
+_local = threading.local()
+ATTEMPTS = 7
+
+
+def session() -> requests.Session:
+    if not hasattr(_local, "s"):
+        s = requests.Session()
+        s.headers["User-Agent"] = USER_AGENT
+        _local.s = s
+    return _local.s
+
+
+def _retry(fn):
+    err = None
+    for i in range(ATTEMPTS):
+        try:
+            return fn()
+        except requests.HTTPError as e:
+            if e.response is not None and e.response.status_code == 404:
+                raise
+            err = e
+        except (requests.RequestException, IOError) as e:
+            err = e
+        time.sleep(min(60, 2 ** i))
+    raise RuntimeError(f"gave up after {ATTEMPTS} attempts: {err}")
+
+
+def get_json(url: str):
+    def go():
+        r = session().get(url, timeout=120)
+        r.raise_for_status()
+        return r.json()
+    return _retry(go)
+
+
+def collections() -> list[dict]:
+    """Every country collection of the STAC API (one request, no paging)."""
+    d = get_json(f"{API}/collections")
+    cols = d["collections"]
+    if d.get("numberMatched") not in (None, len(cols)):
+        raise RuntimeError(f"/collections matched {d['numberMatched']} but returned {len(cols)}")
+    return cols
+
+
+def items(cid: str) -> list[dict]:
+    url, feats = f"{API}/collections/{cid}/items?limit=100", []
+    while url:
+        d = get_json(url)
+        feats += d["features"]
+        url = next((link["href"] for link in d.get("links", []) if link.get("rel") == "next"),
+                   None)
+        time.sleep(0.2)
+    return feats
+
+
+def head(href: str) -> dict:
+    """Size, ETag and Last-Modified of one file; {"status": 404} when missing."""
+    def go():
+        r = session().head(href, timeout=60, allow_redirects=True)
+        if r.status_code == 404:
+            return {"status": 404}
+        r.raise_for_status()
+        return {"size": int(r.headers["Content-Length"]), "etag": r.headers.get("ETag"),
+                "last_modified": r.headers.get("Last-Modified")}
+    try:
+        return _retry(go)
+    except requests.HTTPError:
+        return {"status": 404}
+
+
+def fetch(href: str, dest=None) -> dict:
+    """Download one file whole and return its size, sha256, ETag and Last-Modified.
+
+    ``dest`` (a path) keeps the bytes; otherwise they are only hashed.
+    """
+    def go():
+        with session().get(href, timeout=300, stream=True) as r:
+            if r.status_code == 404:
+                return {"status": 404}
+            r.raise_for_status()
+            d, n = hashlib.sha256(), 0
+            out = open(str(dest) + ".part", "wb") if dest else None
+            try:
+                for chunk in r.iter_content(1 << 20):
+                    d.update(chunk)
+                    n += len(chunk)
+                    if out:
+                        out.write(chunk)
+            finally:
+                if out:
+                    out.close()
+            if n != int(r.headers["Content-Length"]):
+                raise IOError(f"short read of {href}: {n} bytes")
+            if dest:
+                import os
+                os.replace(str(dest) + ".part", dest)
+            return {"size": n, "sha256": d.hexdigest(), "etag": r.headers.get("ETag"),
+                    "last_modified": r.headers.get("Last-Modified")}
+    return _retry(go)
+
+
+def map_bounded(fn, args, workers: int = 4):
+    with ThreadPoolExecutor(workers) as ex:
+        yield from zip(args, ex.map(fn, args))
+
+
+class _Listing(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.names = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "a":
+            href = dict(attrs).get("href") or ""
+            if href and not href.startswith(("?", "/", "http")):
+                self.names.append(href)
+
+
+def listing(url: str) -> list[str]:
+    """Names in an Apache directory index (sub-folders end in "/")."""
+    def go():
+        r = session().get(url, timeout=60)
+        r.raise_for_status()
+        return r.text
+    p = _Listing()
+    p.feed(_retry(go))
+    return sorted(set(p.names))
+
+
+# --------------------------------------------------------------- normalizing
+
+_YEAR_SUFFIX = re.compile(r"_(20\d\d)$")
+_KEY_RENAME = {"arch": "archive", "total_F": "total_female", "total_M": "total_male"}
+
+
+def asset_key(key: str) -> str:
+    key = _YEAR_SUFFIX.sub("", key)
+    return _KEY_RENAME.get(key, key)
+
+
+def _num(v):
+    return v if isinstance(v, (int, float)) and not isinstance(v, bool) else None
+
+
+def normalize(feature: dict, collection_id: str) -> dict | None:
+    """The parts of one upstream item this catalog uses, or None if no product matches."""
+    p = feature["properties"]
+    cid = product_of(p.get("project"), p.get("resolution"))
+    if cid is None:
+        return None
+    is_moll = "moll" in str(p.get("projection:proj4", ""))
+    origin, px = p.get("data:origin"), p.get("data:pixel_size")
+    grid = None
+    if origin and px and p.get("data:width") and p.get("data:height"):
+        grid = {"code": "ESRI:54009" if is_moll else "EPSG:4326",
+                "shape": [int(p["data:height"]), int(p["data:width"])],
+                "transform": [px[0], 0.0, origin[0], 0.0, -abs(px[1]), origin[1]]}
+    stats = {k: _num(p.get(f"stats:{s}")) for k, s in
+             (("minimum", "min"), ("maximum", "max"), ("mean", "mean"), ("stddev", "std_dev"))}
+    stats = {k: v for k, v in stats.items() if v is not None}
+    assets = {}
+    for key, a in feature["assets"].items():
+        if not a["href"].startswith(DATA + "/"):
+            continue  # the API's dynamic thumbnails are not files
+        k = asset_key(key)
+        if k in assets:
+            raise ValueError(f"{feature['id']}: two assets normalize to {k!r}")
+        assets[k] = {"href": a["href"], "title": a.get("title"), "type": a.get("type"),
+                     "roles": a.get("roles") or ["data"],
+                     **({"description": a["description"]} if a.get("description") else {})}
+    return {
+        "id": feature["id"],
+        "product": cid,
+        "iso3": p.get("Alpha-3 code") or collection_id,
+        "country": p.get("name"),
+        "year": int(p["year"]),
+        "datetime": p["datetime"],
+        "bbox": feature["bbox"],
+        "geometry": feature["geometry"],
+        "release": p.get("Release"),
+        "version": p.get("Version"),
+        "doi": p.get("Digital Object Identifier (DOI)"),
+        "citation": (p.get("coordinate_reference_system:citation") or "").strip() or None,
+        "title": p.get("title"),
+        "grid": grid,
+        "data_type": p.get("data:data_type"),
+        "nodata": _num(p.get("data:nodata_value")),
+        "stats": stats,
+        "assets": assets,
+    }

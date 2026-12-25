@@ -5,6 +5,9 @@ The list is explicit rather than globbed so that the gates are visible in one
 place and adding one is a deliberate edit. Run from anywhere:
 
     python3 tests/run_all.py
+
+test_doc_queries.py is not here: it reads the published data, so CI runs it
+after each publish and on a schedule.
 """
 import subprocess
 import sys
@@ -13,10 +16,10 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 
 TESTS = [
-    "test_setup.py",       # delete this one once setup is done
     "test_links.py",
     "test_publish.py",
-    "test_upload_data.py",
+    "test_generated.py",
+    "test_sync.py",
     "test_stac_valid.py",
     "test_conformance.py",
 ]

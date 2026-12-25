@@ -1,0 +1,75 @@
+#!/usr/bin/env python3
+"""Offline checks of the sync's change detection and normalization.
+
+No network: the upstream calls are replaced by fixtures. Covers what decides
+whether a run rebuilds anything:
+
+- upstream.normalize keeps WorldPop's grid, drops the API's dynamic
+  thumbnails, and strips the year from asset keys;
+- sync.changed treats a new file, a size change and an ETag change as a
+  change, and an identical HEAD as none;
+- sync.products_of maps every country file to its collection.
+"""
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+
+import sync  # noqa: E402
+import upstream  # noqa: E402
+
+failures = []
+
+
+def check(cond: bool, what: str) -> None:
+    if not cond:
+        failures.append(what)
+
+
+feature = {
+    "id": "rwa_agesex_2025_CN_100m_R2025A_v1",
+    "bbox": [28.86, -2.84, 30.9, -1.05],
+    "geometry": {"type": "Point", "coordinates": [29.9, -1.9]},
+    "properties": {
+        "project": "Age and Sex Structures", "resolution": "100m", "year": 2025,
+        "datetime": "2025-01-01T00:00:00Z", "name": "Rwanda", "Alpha-3 code": "RWA",
+        "Release": "R2025A", "Version": "v1", "title": "Rwanda, Age and Sex Structures in 2025",
+        "data:origin": [28.86, -1.05], "data:pixel_size": [0.00083333333, 0.00083333333],
+        "data:width": 2444, "data:height": 2150, "data:data_type": "float32",
+        "data:nodata_value": -99999.0, "projection:proj4": "+proj=longlat +datum=WGS84",
+    },
+    "assets": {
+        "thumbnail": {"href": "https://api.stac.worldpop.org/thumbnails/items/x", "roles": ["overview"]},
+        "male_00_2025": {"href": "https://data.worldpop.org/GIS/a/rwa_m_00_2025.tif", "roles": ["data"]},
+        "total_F_2025": {"href": "https://data.worldpop.org/GIS/a/rwa_T_F_2025.tif", "roles": ["data"]},
+        "arch": {"href": "https://data.worldpop.org/GIS/a/rwa.zip", "roles": ["data", "archive"]},
+    },
+}
+rec = upstream.normalize(feature, "RWA")
+check(rec["product"] == "age-sex-100m", f"product {rec['product']}")
+check(set(rec["assets"]) == {"male_00", "total_female", "archive"}, f"keys {sorted(rec['assets'])}")
+check(rec["grid"]["code"] == "EPSG:4326" and rec["grid"]["shape"] == [2150, 2444], "grid")
+check(rec["grid"]["transform"][4] < 0, "north-up transform")
+check(upstream.normalize({**feature, "properties": {**feature["properties"], "project": "Births"}},
+                         "RWA") is None, "an unknown product is skipped")
+
+moll = {**feature, "properties": {**feature["properties"], "project": "Degree of Urbanisation",
+                                  "resolution": None, "projection:proj4": "+proj=moll +lon_0=0"}}
+check(upstream.normalize(moll, "RWA")["grid"]["code"] == "ESRI:54009", "Mollweide grid code")
+
+old = {"size": 10, "etag": '"a-1"'}
+check(sync.changed(None, old), "a new file is a change")
+check(not sync.changed(old, dict(old)), "an identical HEAD is no change")
+check(sync.changed(old, {"size": 11, "etag": '"a-1"'}), "a size change is a change")
+check(sync.changed(old, {"size": 10, "etag": '"b-1"'}), "an ETag change is a change")
+check(sync.changed({"status": 404}, old), "a file that reappears is a change")
+
+state = {"items": {"RWA": [rec]}}
+check(sync.products_of(state) == {a["href"]: "age-sex-100m" for a in rec["assets"].values()},
+      "products_of maps each file to its collection")
+
+for f in failures:
+    print(f"FAIL {f}")
+print("sync checks ok" if not failures else "")
+sys.exit(1 if failures else 0)
