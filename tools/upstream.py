@@ -68,6 +68,9 @@ def collections() -> list[dict]:
     cols = d["collections"]
     if d.get("numberMatched") not in (None, len(cols)):
         raise RuntimeError(f"/collections matched {d['numberMatched']} but returned {len(cols)}")
+    ids = [c["id"] for c in cols]
+    if len(ids) != len(set(ids)):
+        raise RuntimeError(f"/collections lists {sorted({i for i in ids if ids.count(i) > 1})} twice")
     return cols
 
 

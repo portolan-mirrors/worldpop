@@ -80,7 +80,27 @@ def hub_age_sex_files() -> dict[str, list[str]]:
     out = {}
     for rec in upstream.get_json(f"{HUB}/rest/data/age_structures/{alias}")["data"]:
         d = upstream.get_json(f"{HUB}/rest/data/age_structures/{alias}?id={rec['id']}")["data"]
-        out[str(d["popyear"])] = sorted(set(d["files"]))
+        # Several records for one year are merged; a band listed twice is
+        # caught by the sync's duplicate check.
+        out.setdefault(str(d["popyear"]), []).extend(d["files"])
+    return {y: sorted(set(f)) for y, f in out.items()}
+
+
+def digest(anomalies: list[str]) -> str:
+    """Short fingerprint of a reviewed anomaly list: --accept-changes takes it,
+    so a rerun applies exactly the changes a person reviewed, no others."""
+    import hashlib
+    return hashlib.sha256("\n".join(sorted(anomalies)).encode()).hexdigest()[:12]
+
+
+def usable_years(state: dict) -> set[str]:
+    """Every country product-year with at least one file the server has."""
+    out = set()
+    for iso, recs in state["items"].items():
+        for rec in recs:
+            if any(state["files"].get(a["href"], {}).get("size")
+                   and state["files"][a["href"]].get("status") != 404 for a in rec["assets"].values()):
+                out.add(f"{iso} {rec['product']} {rec['year']}")
     return out
 
 
@@ -149,8 +169,8 @@ def main() -> int:
     ap.add_argument("--recheck-files", action="store_true",
                     help="with --force: HEAD every file of every country (about 500,000)")
     ap.add_argument("--dry-run", action="store_true", help="report only; write nothing")
-    ap.add_argument("--accept-changes", action="store_true",
-                    help="apply listings that drop or duplicate items (after review)")
+    ap.add_argument("--accept-changes", metavar="DIGEST",
+                    help="apply the removals a stopped run listed under this digest")
     ap.add_argument("--max-countries", type=int, default=None, help="cap a local run")
     ap.add_argument("--hash-gb", type=float, default=20.0)
     ap.add_argument("--workers", type=int, default=4)
@@ -201,6 +221,9 @@ def main() -> int:
     state["build"] = "started"
     changed_lm = set(due_countries(cols, state, False))
     harvested: dict[str, list[dict]] = {}
+    duplicates: list[str] = []
+    out_of_scope_by_iso: dict[str, list[str]] = {}
+    usable_before = usable_years(state)
     for iso in todo:
         raw_path = args.stac_cache / f"{iso}.json" if args.stac_cache else None
         feats = json.loads(raw_path.read_text()) if raw_path and raw_path.exists() else upstream.items(iso)
@@ -208,17 +231,11 @@ def main() -> int:
         out_of_scope = sorted({f"{f['properties'].get('Release')} {f['properties'].get('project')} "
                                f"{f['properties'].get('resolution')}"
                                for f in feats if upstream.normalize(f, iso) is None})
-        if out_of_scope:
-            summary["notices"].append(f"{iso}: the STAC API lists items this mirror does not carry "
-                                      f"(release, product, resolution): {out_of_scope}")
+        out_of_scope_by_iso[iso] = out_of_scope
         keys = [(r["product"], r["year"]) for r in recs]
         dup = sorted({f"{p} {y}" for p, y in keys if keys.count((p, y)) > 1})
         if dup:
-            anomalies.append(f"{iso}: several items for {dup}")
-        lost = sorted({f"{r['product']} {r['year']}" for r in state["items"].get(iso, [])}
-                      - {f"{p} {y}" for p, y in keys})
-        if lost:
-            anomalies.append(f"{iso}: no item any more for {lost}")
+            duplicates.append(f"{iso}: several items for {dup}")
         harvested[iso] = recs
 
     # A listing that drops what the mirror has, or is ambiguous, is not
@@ -235,22 +252,23 @@ def main() -> int:
             old = {band_of(h, year) for h in state["global"].get(year, {}).get("age_sex", [])}
             bands = [band_of(h, year) for h in hub.get(year, [])]
             if len(bands) != len(set(bands)):
-                anomalies.append(f"the Hub lists several files for one band in {year}")
+                duplicates.append(f"the Hub lists several files for one band in {year}")
             if old - set(bands):
                 anomalies.append(f"the Hub no longer lists the {year} bands {sorted(old - set(bands))}")
-    if anomalies and not args.accept_changes:
-        write_summary(summary, False)
-        print("\n".join(f"ANOMALY {a}" for a in anomalies))
-        raise SystemExit("upstream dropped or duplicated something; review it, then rerun "
-                         "with --accept-changes")
-
+    # Two candidates for one item or band cannot be resolved by review
+    # alone: the run stops until the code says which one to carry.
+    if duplicates:
+        write_summary({**summary, "anomalies": duplicates}, False)
+        raise SystemExit("upstream lists one item or band twice:\n" + "\n".join(duplicates))
     recheck = set()
     for iso, recs in harvested.items():
         old = {a["href"] for rec in state["items"].get(iso, []) for a in rec["assets"].values()}
         # The mirror follows the listing (with --accept-changes, removals too).
         state["items"][iso] = sorted(recs, key=lambda r: r["id"])
         c = cols[iso]
-        state["api"][iso] = {"title": c.get("title"), "last_modified": c.get("last_modified")}
+        # Recorded so its notice repeats every run (the report job dedupes).
+        state["api"][iso] = {"title": c.get("title"), "last_modified": c.get("last_modified"),
+                             "out_of_scope": out_of_scope_by_iso[iso]}
         new = {a["href"] for rec in recs for a in rec["assets"].values()}
         # A forced run without a change checks only files it has no record
         # of (all of them with --recheck-files); a changed country rechecks
@@ -260,18 +278,26 @@ def main() -> int:
         else:
             recheck |= new
         summary["harvested"].append(iso)
-    for iso in sorted(set(state["api"]) - set(cols)):  # accepted removals
+    if len(cols) < 0.9 * len(state["api"]):
+        # Most collections missing at once is an API fault, never accepted.
+        raise SystemExit(f"the API lists {len(cols)} collections against {len(state['api'])} mirrored")
+    for iso in sorted(set(state["api"]) - set(cols)):  # removals, checked below
         state["api"].pop(iso)
         state["items"].pop(iso, None)
+        summary["files_changed"] += 1
     state["pending"] = later
     summary["pending"] = later
+    for iso, c in sorted(state["api"].items()):
+        if c.get("out_of_scope"):
+            summary["notices"].append(f"{iso}: the STAC API lists items this mirror does not carry "
+                                      f"(release, product, resolution): {c['out_of_scope']}")
 
     # 3. Files: HEAD what is new or re-harvested, and retry what was missing.
     product = products_of(state)
     sources = {GLOBAL["source"].format(year=y) for y in YEARS}  # checked in step 4
-    missing = {h for h, info in state["files"].items()
-               if info.get("status") == 404 and h in product}
     docs = [RELEASE_STATEMENT, CENSUS_SOURCES]
+    missing = {h for h, info in state["files"].items()
+               if info.get("status") == 404 and (h in product or h in docs)}
     heads = sorted((recheck | missing | {h for h in product if h not in state["files"]}
                     | {d for d in docs if d not in state["files"]}) - sources)
     print(f"HEAD {len(heads)} files", flush=True)
@@ -285,7 +311,8 @@ def main() -> int:
                   if cid in HASHED and state["files"].get(h, {}).get("size")
                   and state["files"][h].get("status") != 404
                   and not state["files"][h].get("sha256"))
-    need += [d for d in docs if not state["files"].get(d, {}).get("sha256")]
+    need += [d for d in docs if state["files"].get(d, {}).get("size")
+             and state["files"][d].get("status") != 404 and not state["files"][d].get("sha256")]
     batch, total = [], 0
     for h in need:
         size = state["files"].get(h, {}).get("size", 0)
@@ -300,6 +327,19 @@ def main() -> int:
         state["files"][href] = info
         summary["hashed_bytes"] += info.get("size", 0)
     summary["unhashed_backlog"] = len(need) - len(batch)
+    lost = sorted(usable_before - usable_years(state))
+    anomalies += [f"{x}: no available item any more" for x in lost]
+    if any(a.startswith("the Hub no longer") for a in anomalies):
+        summary["files_changed"] += 1  # an accepted Hub removal changes the catalog
+    # A run that would remove something the mirror has (a country, a
+    # product-year, a Hub band) stops here, before anything is saved. The
+    # workflow opens its failure issue; a person checks the list and reruns
+    # with --accept-changes <digest>, which applies exactly that list.
+    if anomalies and args.accept_changes != digest(anomalies):
+        write_summary(summary, False)
+        print("\n".join(f"ANOMALY {a}" for a in anomalies))
+        raise SystemExit(f"upstream dropped something; review the ANOMALY lines, then rerun "
+                         f"with --accept-changes {digest(anomalies)}")
 
     # 4. Global mosaics, and the Hub's global age and sex files.
     rebuild_years = []

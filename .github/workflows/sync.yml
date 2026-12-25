@@ -38,9 +38,9 @@ on:
         type: boolean
         default: false
       accept_changes:
-        description: "Apply a listing that drops or duplicates items (after reviewing the failed run)"
-        type: boolean
-        default: false
+        description: "Digest from a stopped run's log: apply exactly the removals it listed"
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -85,10 +85,17 @@ jobs:
 
       - name: Detect changes and rebuild
         id: detect
-        run: >-
-          python tools/sync.py --from-published
-          ${{ inputs.force && '--force' || '' }}
-          ${{ inputs.accept_changes && '--accept-changes' || '' }}
+        env:
+          FORCE: ${{ inputs.force && '--force' || '' }}
+          # Passed through the environment, never into the script text.
+          ACCEPT: ${{ inputs.accept_changes }}
+        run: |
+          set -euo pipefail
+          if [ -n "$ACCEPT" ] && ! [[ "$ACCEPT" =~ ^[0-9a-f]{12}$ ]]; then
+            echo "accept_changes must be the 12-character digest a stopped run printed"
+            exit 1
+          fi
+          python tools/sync.py --from-published $FORCE ${ACCEPT:+--accept-changes "$ACCEPT"}
 
       # The country subcatalogs and items are rebuilt for every collection,
       # so the gates see the whole tree. Overviews and COGs that did not
@@ -275,7 +282,7 @@ jobs:
             if [ -n "$number" ]; then
               gh issue comment "$number" --body "Failed again: $RUN_URL"
             else
-              gh issue create --title "$failure" --body "The scheduled sync failed: $RUN_URL. If its log lists ANOMALY lines, upstream dropped or duplicated something: check it on WorldPop's side, then run the workflow with accept_changes. Otherwise see AGENTS.md (State, Publishing)."
+              gh issue create --title "$failure" --body "The scheduled sync failed: $RUN_URL. If its log lists ANOMALY lines, upstream dropped or duplicated something: check it on WorldPop's side, then run the workflow with accept_changes set to the digest the log prints. Otherwise see AGENTS.md (State, Publishing)."
             fi
           elif [ -n "$number" ]; then
             # verify reran the drift check and the queries, so a clean run

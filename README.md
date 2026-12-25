@@ -55,7 +55,7 @@ inside a geoBoundaries polygon.
    second job without cloud credentials. A week with no change publishes nothing.
 5. A listing that drops or duplicates something the mirror has (a country, a country's
    product and year, a Hub band) stops the run before anything changes and opens the failure
-   issue; a person checks it and reruns the workflow with `accept_changes`.
+   issue; a person checks it and reruns the workflow with `accept_changes` set to the digest the log prints.
 6. A new WorldPop release folder, or files in the R2025A `global/` folders (empty when this mirror
    was built), opens an issue for a person to review. New products are never added on their own.
 
