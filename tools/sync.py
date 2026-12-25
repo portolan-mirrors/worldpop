@@ -108,6 +108,7 @@ def due_countries(cols: dict, state: dict, force: bool) -> list[str]:
     """Countries to re-harvest: new, changed, pending, or all when forced."""
     return [iso for iso, c in sorted(cols.items())
             if force or iso in state.get("pending", []) or iso not in state["api"]
+            or state["api"][iso].get("gone")
             or state["api"][iso].get("last_modified") != c.get("last_modified")]
 
 
@@ -192,6 +193,12 @@ def main() -> int:
         print(json.dumps({"due": due, "removed": gone, "global_mosaics_changed": mosaics,
                           "unfinished_build": unfinished}, indent=1))
         return 0
+    def markers(st: dict) -> str:
+        return json.dumps([{i: [c.get("gone"), c.get("unlisted"), c.get("out_of_scope")]
+                            for i, c in st["api"].items()},
+                           {y: g.get("age_sex_unlisted") for y, g in st["global"].items()}],
+                          sort_keys=True)
+    markers_before = markers(state)
     recheck = set()
     # From here on every save of the state says the build is unfinished,
     # until the end of a successful build marks it complete.
@@ -208,8 +215,9 @@ def main() -> int:
                                for f in feats if upstream.normalize(f, iso) is None})
         # An item the API no longer lists is kept, marked, and reported
         # every run while it is missing; one that returns is just updated.
-        new_ids = {r["id"] for r in recs}
-        kept = [r for r in state["items"].get(iso, []) if r["id"] not in new_ids]
+        # Keyed by product and year, so a renamed item replaces the old one.
+        new_keys = {(r["product"], r["year"]) for r in recs}
+        kept = [r for r in state["items"].get(iso, []) if (r["product"], r["year"]) not in new_keys]
         old = {a["href"] for rec in state["items"].get(iso, []) for a in rec["assets"].values()}
         state["items"][iso] = sorted(recs + kept, key=lambda r: r["id"])
         c = cols[iso]
@@ -227,6 +235,13 @@ def main() -> int:
         summary["harvested"].append(iso)
     state["pending"] = later
     summary["pending"] = later
+    # What is kept but no longer listed is rechecked every run, so a file
+    # that changes or disappears afterwards is still noticed.
+    for iso, c in state["api"].items():
+        unlisted = set(c.get("unlisted", []))
+        for rec in state["items"].get(iso, []):
+            if c.get("gone") or rec["id"] in unlisted:
+                recheck |= {a["href"] for a in rec["assets"].values()}
     for iso, c in sorted(state["api"].items()):
         if c.get("out_of_scope"):
             summary["notices"].append(f"{iso}: the STAC API lists items this mirror does not carry "
@@ -352,7 +367,8 @@ def main() -> int:
 
     # Notices change nothing in the catalog: the workflow's report job posts
     # each one that its review issue does not already hold.
-    did_change = bool(summary["harvested"] or summary["removed_countries"] or summary["files_changed"]
+    did_change = bool(markers(state) != markers_before or summary["harvested"]
+                      or summary["removed_countries"] or summary["files_changed"]
                       or summary["hashed_bytes"] or rebuild_years or themes or unfinished
                       or args.force or state.get("synced") is None)
     if did_change:

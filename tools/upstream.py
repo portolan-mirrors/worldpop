@@ -72,11 +72,18 @@ def collections() -> list[dict]:
 
 
 def items(cid: str) -> list[dict]:
-    """Every item of one collection. Fails unless the pages add up to the
-    count the API reports, so a truncated listing is never taken as a change."""
+    """Every item of one collection.
+
+    Fails if a page holds fewer features than its numberReturned, or the pages
+    do not add up to numberMatched. WorldPop's API reports numberReturned but
+    not numberMatched (checked December 2026), so a listing cut short between
+    pages is not detectable here; the sync never deletes on a listing's word,
+    so such a listing only delays an update."""
     url, feats, matched = f"{API}/collections/{cid}/items?limit=100", [], None
     while url:
         d = get_json(url)
+        if "numberReturned" in d and int(d["numberReturned"]) != len(d["features"]):
+            raise IOError(f"{cid}: a page says {d['numberReturned']} items and holds {len(d['features'])}")
         feats += d["features"]
         matched = d.get("numberMatched", d.get("context", {}).get("matched", matched))
         url = next((link["href"] for link in d.get("links", []) if link.get("rel") == "next"),

@@ -136,7 +136,7 @@ _META = {
             "WorldPop's R2025A global population mosaics at about 1 km, one per year from 2015 to "
             "2030, rewritten by this mirror as cloud-optimized GeoTIFFs hosted on Source "
             "Cooperative with CORS and range reads, so you can read a window without downloading "
-            "the 280 MB original. Each item also links WorldPop's original file. Read the "
+            "the 280 MB original. Each item also links WorldPop's original file while the server has it. Read the "
             "[agent guide](AGENTS.md) before you query."),
     },
     "age-sex-global-1km": {
@@ -791,7 +791,8 @@ def _agents_global():
         "## Layout",
         "",
         "`<item id>/<item id>.json` and the COG beside it, one per year. Each item has `data` "
-        "(the COG, hosted here) and `source` (WorldPop's original, with its sha256).",
+        "(the COG, hosted here) and, while data.worldpop.org still serves it, `source` "
+        "(WorldPop's original, with its sha256).",
         "",
         "## Recipes",
         "",

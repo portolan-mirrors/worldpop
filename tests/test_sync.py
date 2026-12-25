@@ -80,6 +80,11 @@ check(sync.due_countries(cols, st, False) == ["KEN", "NEW"],
 check(sync.due_countries(cols, {**st, "pending": ["RWA"]}, False) == ["KEN", "NEW", "RWA"],
       "a pending country is due again")
 check(sync.due_countries(cols, st, True) == ["KEN", "NEW", "RWA"], "force harvests all")
+back = {"NEW": {}}
+check(sync.due_countries(back, {"api": {"NEW": {"gone": True, "last_modified": None}}}, False)
+      == ["NEW"], "a country that comes back without last_modified is due")
+check(sync.band_of("https://x/global_t_00_2025_CN_1km_R2025A_UA_v1.tif", "2025") == "global_t_00",
+      "Hub files merge by band")
 
 # A cached download counts only for the ETag the server reports now.
 import hashlib, json, tempfile  # noqa: E401,E402
