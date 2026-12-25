@@ -46,6 +46,7 @@ EXT = {
     "item_assets": "https://stac-extensions.github.io/item-assets/v1.0.0/schema.json",
     "contacts": "https://stac-extensions.github.io/contacts/v1.0.0/schema.json",
     "classification": "https://stac-extensions.github.io/classification/v2.0.0/schema.json",
+    "render": "https://stac-extensions.github.io/render/v2.0.0/schema.json",
 }
 GEOTIFF = "image/tiff; application=geotiff"
 COG = "image/tiff; application=geotiff; profile=cloud-optimized"
@@ -75,6 +76,18 @@ POP_BINS = [(0, 1, "#F3F0F7"), (1, 10, "#FDE7A9"), (10, 50, "#FDB863"),
 U5_BINS = [(0, 0.2, "#EFF7F4"), (0.2, 2, "#C7E9C0"), (2, 10, "#7FCDBB"),
            (10, 40, "#41B6C4"), (40, 150, "#2C7FB8"), (150, 600, "#253494"),
            (600, None, "#081D58")]
+
+
+# Render of the population COG items. The render extension's colormap is a
+# value-to-colour object, so the overview's legend bins (POP_BINS, intervals)
+# cannot be carried over; a linear viridis is the nearest a client can draw.
+# Counts are skewed: the ramp saturates at 1,000 people per cell (a ceiling
+# that still separates the towns of rural France and the villages of the
+# Ganges plain), and starts at -333 so that an empty (0) cell is a quarter
+# up the ramp, not the darkest colour.
+POP_RENDER = {"people": {"title": "People per 1 km cell, viridis, saturating at 1,000",
+                         "assets": ["data"], "colormap_name": "viridis",
+                         "rescale": [[-333, 1000]], "nodata": -99999}}
 
 
 # ------------------------------------------------------------------ helpers
@@ -296,12 +309,13 @@ def global_item(year: int, g: dict, files: dict) -> dict:
               **file_fields(files.get(src))}
     b = GLOBAL_EXTENT
     return {"type": "Feature", "stac_version": "1.1.0",
-            "stac_extensions": [EXT["file"], EXT["proj"], EXT["sci"]],
+            "stac_extensions": [EXT["file"], EXT["proj"], EXT["sci"], EXT["render"]],
             "id": iid, "bbox": b, "geometry": bbox_polygon(b), "collection": GLOBAL_ID,
             "properties": {"datetime": f"{year}-01-01T00:00:00Z",
                            "title": f"Global population count, {year}, 1 km",
                            "worldpop:year": year, "worldpop:release": "R2025A",
-                           "worldpop:version": "v1", "sci:doi": GLOBAL["doi"]},
+                           "worldpop:version": "v1", "sci:doi": GLOBAL["doi"],
+                           "renders": POP_RENDER},
             "links": [
                 {"rel": "root", "href": "../../catalog.json", "type": "application/json",
                  "title": "WorldPop R2025A"},

@@ -319,8 +319,8 @@
       ],
       "title": "Item index (stac-geoparquet)",
       "description": "Every item of this collection, one row per year. Query this rather than crawling the item JSON.",
-      "file:size": 22776,
-      "file:checksum": "12200c8a43dd23d63a3f0efa5c8607d6a56da485dd4772120a719edf246ef6b7942f"
+      "file:size": 25122,
+      "file:checksum": "1220a67424131a2b82c7f0ee4e674f5a7b31b8659a34ea13323a6d9bb3dad2d317eb"
     },
     "overview": {
       "href": "./overview.tif",
