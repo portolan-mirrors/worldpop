@@ -277,8 +277,20 @@ def under5_python(iso: str = "RWA", district: str = "Gasabo") -> str:
     return f'''```python
 # Children under five (total, ages 0-12 months plus 1-4 years) in {district} district,
 # Rwanda, in 2025, from the 100 m age and sex rasters.
-import json, tempfile, urllib.request
-import duckdb, numpy as np, rasterio, rasterio.mask
+import json, tempfile, time, urllib.error, urllib.request
+import duckdb, rasterio, rasterio.mask
+
+
+def download(url):
+    # data.worldpop.org answers 503 when busy: wait and retry.
+    for attempt in range(6):
+        try:
+            return urllib.request.urlopen(url, timeout=300).read()
+        except urllib.error.HTTPError as err:
+            if err.code != 503 or attempt == 5:
+                raise
+            time.sleep(15 * (attempt + 1))
+
 
 items = "{items_url("age-sex-100m")}"
 hrefs = duckdb.sql(f"""
@@ -297,7 +309,7 @@ total = 0.0
 for href in hrefs:
     # data.worldpop.org ignores Range requests: download each file whole.
     with tempfile.NamedTemporaryFile(suffix=".tif") as tmp:
-        tmp.write(urllib.request.urlopen(href).read()); tmp.flush()
+        tmp.write(download(href)); tmp.flush()
         with rasterio.open(tmp.name) as ds:
             band, _ = rasterio.mask.mask(ds, [shape], crop=True, filled=False)
             total += float(band.sum())
