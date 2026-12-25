@@ -313,6 +313,11 @@ print(f"{district}, 2025, under five: {{total:,.0f}}")
 ```'''
 
 
+def _n_items(coll: dict) -> str:
+    """The collection's item count, measured by the build."""
+    return f"{FACTS[coll['id']]['items']:,}"
+
+
 def _stats_line(coll: dict) -> str:
     n = sum(1 for link in coll["links"] if link["rel"] == "child")
     return n
@@ -370,7 +375,7 @@ def _readme_pop100(coll, countries):
         "random forest dasymetric model, using covariates such as building footprints and settlement "
         "growth (release statement, \"Inputs\"). The years after the latest census are projections.",
         "",
-        f"There are {countries} country subcatalogs. A country's items share one grid, so a "
+        f"There are {countries} country subcatalogs and {_n_items(coll)} items (one per country and year). A country's items share one grid, so a "
         "pixel-by-pixel difference between two years is possible, but WorldPop warns that "
         "\"comparisons between timepoints should be undertaken with care, especially at small area "
         "scales\" (release statement).",
@@ -402,7 +407,7 @@ def _readme_pop1k(coll, countries):
         "People per 30 arc-second cell on 1 January of each year, per country. WorldPop's "
         "Hub lists this product as \"Individual countries 2015-2030 (1km resolution) R2025A v1\" "
         "(WorldPop Hub). The 1 km files are small (kilobytes to tens of MB), which makes this the practical "
-        f"choice for national and regional maps. The collection has {countries} country subcatalogs.",
+        f"choice for national and regional maps. The collection has {countries} country subcatalogs and {_n_items(coll)} items.",
         "",
         "## Quickstart",
         "",
@@ -435,7 +440,7 @@ def _readme_as100(coll, countries):
         "ages of one sex, and `archive`, a ZIP of every band.",
         "",
         "The number of children under five is `total_00` plus `total_01`. "
-        f"The collection has {countries} country subcatalogs.",
+        f"The collection has {countries} country subcatalogs and {_n_items(coll)} items.",
         "",
         "## Quickstart: children under five in one district",
         "",
@@ -462,7 +467,7 @@ def _readme_as1k(coll, countries):
         "",
         "The 1 km version of the age and sex structures: for each country and year, 60 rasters "
         "(male, female and total for 20 age groups) and a ZIP of all of them. A 1 km band of a "
-        f"large country is up to tens of MB, against hundreds at 100 m. The collection has {countries} country subcatalogs.",
+        f"large country is up to tens of MB, against hundreds at 100 m. The collection has {countries} country subcatalogs and {_n_items(coll)} items.",
         "",
         "## Quickstart",
         "",
@@ -503,7 +508,7 @@ def _readme_dug(coll, countries):
         "| 11 | Very low density rural: under 50 per km² | 1 |",
         "| 10 | Water: over half permanent water, not populated nor built | 1 |",
         "",
-        f"The collection has {countries} country subcatalogs. The `entities` ZIP holds the settlement entities as raster and "
+        f"The collection has {countries} country subcatalogs and {_n_items(coll)} items. The `entities` ZIP holds the settlement entities as raster and "
         "vector files; `statistics` holds population per class (API asset descriptions).",
         "",
         "## Quickstart",
