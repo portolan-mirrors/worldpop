@@ -708,7 +708,7 @@ def _agents_as100():
         "SELECT unnest(map_keys(assets)) AS band",
         "FROM (SELECT to_json(assets)::MAP(VARCHAR, JSON) AS assets",
         f"      FROM read_parquet('{items_url('age-sex-100m')}')",
-        "      WHERE id = 'rwa_agesex_2025_CN_100m_R2025A_v1');",
+        "      WHERE \"worldpop:iso3\" = 'RWA' AND \"worldpop:year\" = 2025);",
         "```",
         "",
         "## Quirks",

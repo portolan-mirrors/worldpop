@@ -642,7 +642,7 @@ def build(from_published: bool = False) -> dict:
             "max_band_bytes": max((a.get("file:size", 0) for it in all_items
                                    for k, a in it["assets"].items() if k != "archive"), default=0),
         }
-        rwa = next((it for it in all_items if it["id"] == "rwa_agesex_2025_CN_100m_R2025A_v1"), None)
+        rwa = next((it for it in all_items if it["properties"]["worldpop:iso3"] == "RWA" and it["properties"]["worldpop:year"] == 2025), None)
         if rwa and {"total_00", "total_01"} <= set(rwa["assets"]):
             docs.FACTS[cid]["rwa_u5_bytes"] = sum(rwa["assets"][k]["file:size"]
                                                  for k in ("total_00", "total_01"))

@@ -194,9 +194,10 @@ def main() -> int:
                           "unfinished_build": unfinished}, indent=1))
         return 0
     def markers(st: dict) -> str:
-        return json.dumps([{i: [c.get("gone"), c.get("unlisted"), c.get("out_of_scope")]
-                            for i, c in st["api"].items()},
-                           {y: g.get("age_sex_unlisted") for y, g in st["global"].items()}],
+        return json.dumps([{i: [c.get("gone"), c.get("unlisted"), c.get("out_of_scope"),
+                                c.get("duplicates")] for i, c in st["api"].items()},
+                           {y: [g.get("age_sex_unlisted"), g.get("age_sex_duplicates")]
+                            for y, g in st["global"].items()}],
                           sort_keys=True)
     markers_before = markers(state)
     recheck = set()
@@ -204,6 +205,7 @@ def main() -> int:
     # until the end of a successful build marks it complete.
     state["build"] = "started"
     changed_lm = set(due_countries(cols, state, False))
+    replaced: dict[str, list[dict]] = {}
     for iso in todo:
         raw_path = args.stac_cache / f"{iso}.json" if args.stac_cache else None
         feats = json.loads(raw_path.read_text()) if raw_path and raw_path.exists() else upstream.items(iso)
@@ -213,11 +215,23 @@ def main() -> int:
         out_of_scope = sorted({f"{f['properties'].get('Release')} {f['properties'].get('project')} "
                                f"{f['properties'].get('resolution')}"
                                for f in feats if upstream.normalize(f, iso) is None})
+        # Two current items for one product and year is an upstream anomaly:
+        # the country keeps its mirrored records until it is resolved.
+        keys = [(r["product"], r["year"]) for r in recs]
+        if len(keys) != len(set(keys)):
+            dup = sorted({f"{p} {y}" for p, y in keys if keys.count((p, y)) > 1})
+            state["api"].setdefault(iso, {})["duplicates"] = dup
+            print(f"{iso}: several items for {dup}; kept as mirrored", flush=True)
+            continue
         # An item the API no longer lists is kept, marked, and reported
         # every run while it is missing; one that returns is just updated.
-        # Keyed by product and year, so a renamed item replaces the old one.
-        new_keys = {(r["product"], r["year"]) for r in recs}
+        # Keyed by product and year, so a renamed item replaces the old one
+        # (once its files are checked: see "replaced" below).
+        new_keys = set(keys)
         kept = [r for r in state["items"].get(iso, []) if (r["product"], r["year"]) not in new_keys]
+        replaced[iso] = [r for r in state["items"].get(iso, [])
+                         if (r["product"], r["year"]) in new_keys
+                         and r["id"] not in {n["id"] for n in recs}]
         old = {a["href"] for rec in state["items"].get(iso, []) for a in rec["assets"].values()}
         state["items"][iso] = sorted(recs + kept, key=lambda r: r["id"])
         c = cols[iso]
@@ -252,11 +266,16 @@ def main() -> int:
         if c.get("gone"):
             summary["notices"].append(f"{iso}: the STAC API no longer lists this country; "
                                       "kept as mirrored")
+        if c.get("duplicates"):
+            summary["notices"].append(f"{iso}: the STAC API lists several items for {c['duplicates']}; "
+                                      "the country is kept as mirrored")
 
     # 3. Files: HEAD what is new or re-harvested, then hash within the budget.
     product = products_of(state)
     docs = [RELEASE_STATEMENT, CENSUS_SOURCES]
-    heads = sorted((recheck | {h for h in product if h not in state["files"]}
+    # A file last seen missing (404) is retried every run.
+    missing = {h for h, info in state["files"].items() if info.get("status") == 404}
+    heads = sorted((recheck | missing | {h for h in product if h not in state["files"]}
                     | {d for d in docs if d not in state["files"]}))
     print(f"HEAD {len(heads)} files", flush=True)
     for href, info in upstream.map_bounded(upstream.head, heads, args.workers):
@@ -264,6 +283,20 @@ def main() -> int:
         if changed(old, info) or old is None:
             summary["files_changed"] += 1
             state["files"][href] = info
+    # A renamed item replaces its predecessor only if one of its files is
+    # there; otherwise the predecessor stays, marked unlisted.
+    def usable(h: str) -> bool:
+        info = state["files"].get(h) or {}
+        return bool(info.get("size")) and info.get("status") != 404
+    for iso, olds in replaced.items():
+        for old_rec in olds:
+            key = (old_rec["product"], old_rec["year"])
+            cur = next(r for r in state["items"][iso] if (r["product"], r["year"]) == key)
+            if not any(usable(a["href"]) for a in cur["assets"].values()) \
+                    and any(usable(a["href"]) for a in old_rec["assets"].values()):
+                state["items"][iso] = sorted([r for r in state["items"][iso] if r is not cur]
+                                             + [old_rec], key=lambda r: r["id"])
+                state["api"][iso]["unlisted"] = sorted(state["api"][iso]["unlisted"] + [old_rec["id"]])
     budget = int(args.hash_gb * 1e9)
     need = sorted(h for h, cid in product.items()
                   if cid in HASHED and state["files"].get(h, {}).get("size")
@@ -309,6 +342,11 @@ def main() -> int:
         for year in sorted(set(hub) | {y for y, g in state["global"].items() if g.get("age_sex")}):
             g = state["global"].setdefault(year, {})
             old = {band_of(h, year): h for h in g.get("age_sex", [])}
+            bands = [band_of(h, year) for h in hub.get(year, [])]
+            if len(bands) != len(set(bands)):
+                g["age_sex_duplicates"] = sorted({b for b in bands if bands.count(b) > 1})
+                continue  # an upstream anomaly: the year stays as mirrored
+            g.pop("age_sex_duplicates", None)
             new = {band_of(h, year): h for h in hub.get(year, [])}
             g["age_sex_unlisted"] = sorted(set(old) - set(new))
             merged = sorted({**old, **new}.values())
@@ -316,6 +354,9 @@ def main() -> int:
                 summary["files_changed"] += 1
             g["age_sex"] = merged
     for year, g in sorted(state["global"].items()):
+        if g.get("age_sex_duplicates"):
+            summary["notices"].append(f"the Hub lists several files for the {year} bands "
+                                      f"{g['age_sex_duplicates']}; the year is kept as mirrored")
         if g.get("age_sex_unlisted"):
             summary["notices"].append(f"the Hub no longer lists the global age and sex bands "
                                       f"{g['age_sex_unlisted']} of {year}; kept as mirrored")
