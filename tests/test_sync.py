@@ -81,7 +81,7 @@ check(sync.due_countries(cols, {**st, "pending": ["RWA"]}, False) == ["KEN", "NE
       "a pending country is due again")
 check(sync.due_countries(cols, st, True) == ["KEN", "NEW", "RWA"], "force harvests all")
 
-check(sync.band_of("https://x/global_t_00_2025_CN_1km_R2025A_UA_v1.tif", "2025") == "t_00",
+check(sync.band_of("https://x/global_t_00_2025_CN_1km_R2025A_UA_v1.tif", "2025") == "total_00",
       "a Hub file's band is its asset key")
 try:
     sync.band_of("https://x/global_m_05_2024_CN_1km_R2025A_UA_v1.tif", "2025")

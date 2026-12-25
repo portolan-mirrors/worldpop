@@ -128,12 +128,12 @@ def write_summary(summary: dict, did_change: bool) -> None:
 
 
 def band_of(href: str, year: str | None = None) -> str:
-    """global_t_00_2025_CN_1km_R2025A_UA_v1.tif -> t_00, the asset key's parts.
+    """global_t_00_2025_CN_1km_R2025A_UA_v1.tif -> total_00, the asset key.
     With ``year``, a file named for another year raises ValueError."""
     parts = href.rsplit("/", 1)[1].split("_")
     if year is not None and parts[3] != str(year):
         raise ValueError(f"{href} is listed under {year}")
-    return f"{parts[1]}_{parts[2]}"
+    return f"{ {'m': 'male', 'f': 'female', 't': 'total'}.get(parts[1], parts[1]) }_{parts[2]}"
 
 
 def changed(old: dict | None, new: dict) -> bool:
@@ -307,8 +307,10 @@ def main() -> int:
         # A forced run without a change checks only files it has no record
         # of (all of them with --recheck-files); a changed country rechecks
         # all its files. A seed (--files-cache) trusts its fresh records.
-        if args.files_cache or (args.force and iso not in changed_lm and not args.recheck_files):
-            recheck |= new - old - set(state["files"])
+        if args.files_cache:
+            recheck |= new - set(state["files"])
+        elif args.force and iso not in changed_lm and not args.recheck_files:
+            recheck |= new - old
         else:
             recheck |= new
         summary["harvested"].append(iso)

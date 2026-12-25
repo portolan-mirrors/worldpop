@@ -49,10 +49,14 @@ def country_items(guide: Path) -> set[str] | None:
 
 
 def localize(code: str, lang: str) -> str:
+    """With DOCS_BASE, the item indexes are read from the local tree (they
+    are rebuilt on every run); every other file stays the published one, as
+    a tree rebuilt from the published state lacks unchanged COGs."""
     if not LOCAL:
         return code
     local = str((ROOT / LOCAL).resolve())
-    return code.replace(PUBLIC, local if lang == "sql" else f"file://{local}")
+    return re.sub(re.escape(PUBLIC) + r"(/[^'\"\s]+?\.parquet)",
+                  lambda m: (local if lang == "sql" else f"file://{local}") + m.group(1), code)
 
 
 def run_sql(code: str) -> list:

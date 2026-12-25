@@ -106,6 +106,16 @@ jobs:
           CI_LIGHT: "1"
         run: python tests/run_all.py
 
+      # Before anything is published (and before the write role exists in
+      # this job): every documented query must still return rows against the
+      # rebuilt indexes, so an accepted removal cannot publish a broken
+      # example.
+      - name: Run the documented queries on the rebuilt tree
+        if: steps.detect.outputs.changed == 'true'
+        env:
+          DOCS_BASE: catalog
+        run: python tests/test_doc_queries.py
+
       - name: Assume the Source Cooperative write role
         if: steps.detect.outputs.changed == 'true' && !inputs.dry_run
         uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4

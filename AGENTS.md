@@ -72,12 +72,14 @@ changed, checks their files with HEAD, re-hashes changed files within a
 budget, re-converts a changed global mosaic, and rebuilds the tree. New
 WorldPop releases or products are reported in an issue and never added
 automatically. A run that would remove a country, a product-year or a Hub
-band (unlisted, or no longer served), or that sees one listed twice, stops
-before anything changes (its log has ANOMALY lines, and the failure issue
-opens): check it on WorldPop's side, then run the workflow with
-`accept_changes` set to the digest the log prints, which applies exactly
-the listed removals. Duplicates are never accepted: they need a code
-change. Be polite to WorldPop's server: it answers 503 under load, so keep
+band (unlisted, or no longer served) stops before anything changes: its log
+has ANOMALY lines and a digest, and the failure issue opens. Check it on
+WorldPop's side, then run the workflow with `accept_changes` set to that
+digest, which applies exactly the listed removals; the documented queries
+then run on the rebuilt tree before anything is published. Three cases stop
+the run without a digest and need a code change: an item or band listed
+twice, a Hub file named for another year, and an API that lists fewer than
+90% of the mirrored countries. Be polite to WorldPop's server: it answers 503 under load, so keep
 `--workers` at 4 or fewer.
 
 ### Publishing
