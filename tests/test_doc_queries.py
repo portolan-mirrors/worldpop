@@ -5,9 +5,11 @@ an empty result.
 The docs under catalog/ are the only copy of the queries: this reads them
 from the Markdown. SQL runs in DuckDB (with httpfs), Python in a subprocess
 with this interpreter. A fence preceded by ``<!-- no-rows -->`` may return no
-rows. The country guides share one query shape, so the first country guide
-of each collection runs, and its query must return exactly the items of that
-country. A country guide is built with upstream values, so only its SQL runs,
+rows, and one preceded by ``<!-- nulls-ok -->`` may return NULLs; any other
+NULL in a SQL result fails (a documented asset that is missing). The
+country guides share one query shape: with DOCS_BASE every country guide
+runs, against the publication only the first of each collection, and each
+must return exactly the items of its country. A country guide is built with upstream values, so only its SQL runs,
 and only when it matches the generator's template exactly. Python runs with
 no cloud credentials in its environment.
 
@@ -27,7 +29,7 @@ ROOT = Path(__file__).resolve().parent.parent
 CATALOG = ROOT / "catalog"
 PUBLIC = "https://data.source.coop/portolan-mirrors/worldpop"
 LOCAL = os.environ.get("DOCS_BASE")
-FENCE = re.compile(r"(<!-- no-rows -->\s*)?```(sql|python)\n(.*?)```", re.S)
+FENCE = re.compile(r"(<!-- (?:no-rows|nulls-ok) -->\s*)?```(sql|python)\n(.*?)```", re.S)
 
 
 def docs() -> list[Path]:
@@ -35,8 +37,10 @@ def docs() -> list[Path]:
     for coll in sorted(CATALOG.glob("*/collection.json")):
         cdir = coll.parent
         out += [cdir / "README.md", cdir / "AGENTS.md"]
-        out += sorted(cdir.glob("*/catalog.json"))[:1] and \
-            [sorted(cdir.glob("*/catalog.json"))[0].parent / "AGENTS.md"]
+        # Every country guide against the local tree; the first one per
+        # collection against the publication (each would read the index).
+        guides = [c.parent / "AGENTS.md" for c in sorted(cdir.glob("*/catalog.json"))]
+        out += guides if LOCAL else guides[:1]
     return [p for p in out if p.exists()]
 
 
@@ -97,7 +101,9 @@ failures, ran = [], 0
 for path in docs():
     text = path.read_text()
     for m in FENCE.finditer(text):
-        allow_empty, lang, code = bool(m.group(1)), m.group(2), localize(m.group(3), m.group(2))
+        marker = m.group(1) or ""
+        allow_empty, allow_null = "no-rows" in marker, "nulls-ok" in marker
+        lang, code = m.group(2), localize(m.group(3), m.group(2))
         where = f"{path.relative_to(ROOT)} ({lang}, line {text[:m.start()].count(chr(10)) + 1})"
         if country_items(path) is not None:
             if lang != "sql" or not COUNTRY_SQL.fullmatch(m.group(3)):
@@ -116,6 +122,8 @@ for path in docs():
             continue
         if rows == 0 and not allow_empty:
             failures.append(f"{where}: returned no rows")
+        if lang == "sql" and not allow_null and any(v is None for row in result for v in row):
+            failures.append(f"{where}: returned a NULL (a missing asset?)")
         expected = country_items(path) if lang == "sql" else None
         if expected is not None and {r[1] for r in result} != expected:
             failures.append(f"{where}: returned {len(result)} items, the folder holds {len(expected)}")
