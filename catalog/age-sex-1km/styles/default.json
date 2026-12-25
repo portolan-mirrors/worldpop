@@ -1,0 +1,72 @@
+{
+  "version": 8,
+  "name": "WorldPop age and sex structures, 1 km, by country (R2025A): Children under five per 1 km cell, 2025, in seven classes",
+  "metadata": {
+    "portolan:description": "Children under five per 1 km cell, 2025, in seven classes, from this collection's overview COG (RGBA, legend colours baked in). No data is transparent. Needs maplibre-cog-protocol for cog:// sources.",
+    "portolan:legend": {
+      "title": "children under five per 1 km cell",
+      "entries": [
+        {
+          "label": "0 to 0.2",
+          "color": "#EFF7F4"
+        },
+        {
+          "label": "0.2 to 2",
+          "color": "#C7E9C0"
+        },
+        {
+          "label": "2 to 10",
+          "color": "#7FCDBB"
+        },
+        {
+          "label": "10 to 40",
+          "color": "#41B6C4"
+        },
+        {
+          "label": "40 to 150",
+          "color": "#2C7FB8"
+        },
+        {
+          "label": "150 to 600",
+          "color": "#253494"
+        },
+        {
+          "label": "600 and more",
+          "color": "#081D58"
+        }
+      ]
+    }
+  },
+  "sources": {
+    "basemap": {
+      "type": "raster",
+      "tileSize": 256,
+      "attribution": "Esri, HERE, Garmin, (c) OpenStreetMap contributors",
+      "tiles": [
+        "https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}"
+      ]
+    },
+    "worldpop": {
+      "type": "raster",
+      "tileSize": 256,
+      "url": "cog://https://data.source.coop/portolan-mirrors/worldpop/age-sex-1km/overview.tif",
+      "attribution": "WorldPop, University of Southampton (CC BY 4.0)"
+    }
+  },
+  "layers": [
+    {
+      "id": "basemap",
+      "type": "raster",
+      "source": "basemap"
+    },
+    {
+      "id": "worldpop",
+      "type": "raster",
+      "source": "worldpop",
+      "paint": {
+        "raster-resampling": "nearest",
+        "raster-opacity": 0.9
+      }
+    }
+  ]
+}

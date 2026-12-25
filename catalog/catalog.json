@@ -2,15 +2,22 @@
   "type": "Catalog",
   "stac_version": "1.1.0",
   "stac_extensions": [
-    "https://schemas.portolan-sdi.org/portolan/v0.2.0/schema.json"
+    "https://schemas.portolan-sdi.org/portolan/v0.3.0/schema.json"
   ],
-  "id": "example-catalog",
-  "title": "Example Catalog",
-  "description": "TODO(setup): one or two sentences saying what this catalog holds, who produced the data, and who it is for. A person and an agent both read this first.",
+  "id": "worldpop",
+  "title": "WorldPop R2025A gridded population",
+  "description": "A Portolan mirror of [WorldPop](https://www.worldpop.org)'s R2025A Global2 gridded population data: counts of people per 100 m and 1 km cell, by sex and age group, and Degree of Urbanisation classes, for each year from 2015 to 2030 and every country WorldPop modelled. Built from the [WorldPop STAC API](https://api.stac.worldpop.org), with item indexes, overviews, and cloud-optimized copies of the global 1 km mosaics. Read the [agent guide](AGENTS.md) before you query.",
+  "updated": "2026-12-25T08:27:09Z",
   "links": [
     {
       "rel": "root",
       "href": "./catalog.json",
+      "type": "application/json",
+      "title": "WorldPop R2025A"
+    },
+    {
+      "rel": "self",
+      "href": "https://data.source.coop/portolan-mirrors/worldpop/catalog.json",
       "type": "application/json"
     },
     {
@@ -26,14 +33,88 @@
       "title": "Catalog agent guide"
     },
     {
+      "rel": "canonical",
+      "href": "https://api.stac.worldpop.org/",
+      "type": "application/json",
+      "title": "The WorldPop STAC API"
+    },
+    {
+      "rel": "license",
+      "href": "https://creativecommons.org/licenses/by/4.0/",
+      "type": "text/html",
+      "title": "CC BY 4.0"
+    },
+    {
+      "rel": "child",
+      "href": "./population-100m/collection.json",
+      "type": "application/json",
+      "title": "WorldPop population counts, 100 m, by country (R2025A)"
+    },
+    {
+      "rel": "child",
+      "href": "./population-1km/collection.json",
+      "type": "application/json",
+      "title": "WorldPop population counts, 1 km, by country (R2025A)"
+    },
+    {
+      "rel": "child",
+      "href": "./age-sex-100m/collection.json",
+      "type": "application/json",
+      "title": "WorldPop age and sex structures, 100 m, by country (R2025A)"
+    },
+    {
+      "rel": "child",
+      "href": "./age-sex-1km/collection.json",
+      "type": "application/json",
+      "title": "WorldPop age and sex structures, 1 km, by country (R2025A)"
+    },
+    {
+      "rel": "child",
+      "href": "./degree-of-urbanisation/collection.json",
+      "type": "application/json",
+      "title": "WorldPop Degree of Urbanisation, 1 km, by country (R2025A)"
+    },
+    {
+      "rel": "child",
+      "href": "./global-population-1km/collection.json",
+      "type": "application/json",
+      "title": "WorldPop global population mosaics, 1 km (R2025A), as COGs"
+    },
+    {
+      "rel": "child",
+      "href": "./age-sex-global-1km/collection.json",
+      "type": "application/json",
+      "title": "WorldPop global age and sex mosaics, 1 km (R2025A)"
+    },
+    {
+      "rel": "related",
+      "href": "https://parquetry.geomermaids.com/worldpop/catalog/catalog.json",
+      "type": "text/html",
+      "title": "worldpop-h3: WorldPop 2025 totals on an H3 grid (another registry catalog)"
+    },
+    {
+      "rel": "alternate",
+      "href": "https://browser.portolan-sdi.org/#/external/data.source.coop/portolan-mirrors/worldpop/catalog.json",
+      "type": "text/html",
+      "title": "Open in the data browser"
+    },
+    {
       "rel": "vcs",
-      "href": "https://github.com/TODO(setup)",
+      "href": "https://github.com/portolan-mirrors/worldpop",
+      "type": "text/html",
       "title": "Source repository"
     },
     {
       "rel": "issues",
-      "href": "https://github.com/TODO(setup)/issues",
-      "title": "Issue tracker"
+      "href": "https://github.com/portolan-mirrors/worldpop/issues",
+      "type": "text/html",
+      "title": "Report a problem"
+    },
+    {
+      "rel": "about",
+      "href": "https://source.coop/portolan-mirrors/worldpop",
+      "type": "text/html",
+      "title": "Hosting repository on Source Cooperative"
     }
   ]
 }

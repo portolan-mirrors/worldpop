@@ -1,37 +1,42 @@
-# AGENTS.md — Example Catalog
+# Agent guide: WorldPop R2025A
 
-Guidance for AI agents and automated clients working with this catalog.
+## Start here
 
-**One rule survives every edit to this file.** Every claim here is either quoted
-from a source or measured from the data. If you cannot point at where a fact
-came from, it does not belong in this file. An agent acting on an invented join
-key or an invented column name produces a confident wrong answer, and nothing
-downstream catches it.
+Pick a collection from the table in the [README](README.md), then query its `items.parquet` with DuckDB to get the file URLs. Each row is a STAC item: properties are columns (`worldpop:iso3`, `worldpop:year`, `datetime`), and `assets` is a struct with one field per file (`assets.data.href`, `assets.total_00.href`).
 
-## What this catalog holds
+```sql
+-- How many items each collection has
+SELECT collection, count(*) AS items
+FROM read_parquet([
+  'https://data.source.coop/portolan-mirrors/worldpop/population-100m/items.parquet',
+  'https://data.source.coop/portolan-mirrors/worldpop/population-1km/items.parquet',
+  'https://data.source.coop/portolan-mirrors/worldpop/age-sex-100m/items.parquet',
+  'https://data.source.coop/portolan-mirrors/worldpop/age-sex-1km/items.parquet',
+  'https://data.source.coop/portolan-mirrors/worldpop/degree-of-urbanisation/items.parquet',
+  'https://data.source.coop/portolan-mirrors/worldpop/global-population-1km/items.parquet',
+  'https://data.source.coop/portolan-mirrors/worldpop/age-sex-global-1km/items.parquet'
+], union_by_name = true)
+GROUP BY collection ORDER BY collection;
+```
 
-TODO(setup): the collections, and what each one covers. Name the public root
-URL so a client that arrived here by another route can orient itself.
+## Facts every collection shares
 
-## How to read it
+- **Units.** A pixel is a count of people in the cell, float32. Nodata is -99999 (sea and outside the country). Degree of Urbanisation pixels are uint8 class codes.
+- **Reference date.** Each year's estimate is for 1 January (release statement).
+- **CRS.** EPSG:4326, cells of 1/1200 degree (100 m products) or 1/120 degree (1 km), 84°N to 60°S. The Degree of Urbanisation is the exception (Mollweide). A cell's area shrinks with latitude: divide by cell area for density.
+- **Join keys.** `worldpop:iso3` (ISO 3166 alpha-3, WorldPop's STAC collection id) and `worldpop:year` join the country collections to each other.
+- **Access.** data.worldpop.org answers a Range request with the whole file and sends no CORS headers (checked by this mirror with curl, December 2026). GDAL's `/vsicurl/` fails on such files with "Range downloading not supported by this server": download them first. Only the `global-population-1km` COGs can be read in place.
+- **Checksums.** WorldPop's ETag is Apache's inode-size-mtime string, not a hash. This mirror downloaded the population and urbanisation files to record sha256 (`file:checksum`); the age and sex rasters carry `file:size` only.
+- **Missing files.** WorldPop's STAC lists some files that the server answers with 404; this build dropped 0 such assets. The 404 list is in the sync state.
+- **Not modelled.** The release statement's Table 1 lists nine uninhabited or static territories (for example ATF, BVT, HMD, VAT); their API collections have no items.
 
-TODO(setup): one worked query per format you publish, each one run against the
-published files before it was written down.
+## Use with care
 
-## Join keys
+- WorldPop calls R2025A an "alpha version" that "may change over the coming year".
+- Years far from the census inputs carry more uncertainty, and WorldPop publishes no per-cell uncertainty layer for this release.
+- National totals are forced to the UN World Population Prospects 2024; if you need other national totals, WorldPop says to contact them (release statement).
+- Do not compare cells with WorldPop's older Global1 (2000-2020) data: the grids differ.
 
-TODO(setup): the columns that join collections to each other, and their types.
-State which side is unique. If no two collections join, say that instead.
+## Provenance
 
-## Quirks that produce silently wrong answers
-
-TODO(setup): the traps. A projection that is not WGS84, so lengths come out in
-feet. A column whose name differs from the one the source documentation uses. A
-category field with inconsistent casing. A geometry column that GDAL names
-`geometry_bbox` where the query you copied says `bbox`. These are the entries
-that earn this file, so write them as you find them.
-
-## Structure
-
-Assets and structural links resolve relative to the object that carries them.
-Catalogs here carry no `self` link, so a client tracks its own location.
+Built by [https://github.com/portolan-mirrors/worldpop](https://github.com/portolan-mirrors/worldpop) from the STAC API and file server. `updated` is the last sync; the weekly sync compares each API collection's `last_modified` with the state it last built from and rebuilds only the countries that changed.

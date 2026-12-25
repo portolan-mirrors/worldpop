@@ -1,0 +1,416 @@
+{
+  "type": "Collection",
+  "stac_version": "1.1.0",
+  "stac_extensions": [
+    "https://schemas.portolan-sdi.org/portolan/v0.3.0/schema.json",
+    "https://stac-extensions.github.io/item-assets/v1.0.0/schema.json",
+    "https://stac-extensions.github.io/file/v2.1.0/schema.json",
+    "https://stac-extensions.github.io/projection/v2.0.0/schema.json",
+    "https://stac-extensions.github.io/scientific/v1.0.0/schema.json",
+    "https://stac-extensions.github.io/contacts/v1.0.0/schema.json"
+  ],
+  "id": "global-population-1km",
+  "title": "WorldPop global population mosaics, 1 km (R2025A), as COGs",
+  "description": "WorldPop's R2025A global population mosaics at about 1 km, one per year from 2015 to 2030, rewritten by this mirror as cloud-optimized GeoTIFFs hosted on Source Cooperative with CORS and range reads, so you can read a window without downloading an original of about 290 MB. Each item also links WorldPop's original file while the server has it. Read the [agent guide](AGENTS.md) before you query.",
+  "keywords": [
+    "population",
+    "global mosaic",
+    "COG",
+    "cloud-optimized GeoTIFF",
+    "1 km",
+    "WorldPop",
+    "R2025A"
+  ],
+  "license": "CC-BY-4.0",
+  "providers": [
+    {
+      "name": "WorldPop, University of Southampton",
+      "roles": [
+        "producer",
+        "licensor"
+      ],
+      "url": "https://www.worldpop.org",
+      "description": "Produced the R2025A Global2 demographic data and publishes it on data.worldpop.org and in its STAC API."
+    },
+    {
+      "name": "Portolan Mirrors",
+      "roles": [
+        "host"
+      ],
+      "url": "https://source.coop/portolan-mirrors/worldpop",
+      "email": "nissim@radiant.earth",
+      "description": "Maintains this mirror's STAC, item index, overviews and docs, and hosts the COG copies of the global mosaics."
+    }
+  ],
+  "contacts": [
+    {
+      "name": "Portolan Mirrors",
+      "organization": "Portolan Mirrors",
+      "roles": [
+        "maintainer"
+      ],
+      "emails": [
+        {
+          "value": "nissim@radiant.earth"
+        }
+      ]
+    }
+  ],
+  "extent": {
+    "spatial": {
+      "bbox": [
+        [
+          -180.0,
+          -60.0,
+          180.0,
+          84.0
+        ]
+      ]
+    },
+    "temporal": {
+      "interval": [
+        [
+          "2015-01-01T00:00:00Z",
+          "2030-01-01T00:00:00Z"
+        ]
+      ]
+    }
+  },
+  "updated": "2026-12-25T08:27:09Z",
+  "worldpop:source_updated": "2026-01-21T17:20:50Z",
+  "sci:doi": "10.5258/SOTON/WP00845",
+  "sci:citation": "Bondarenko M., Priyatikanto R., Tejedor-Garavito N., Zhang W., McKeen T., Cunningham A., Woods T., Hilton J., Cihan D., Nosatiuk B., Brinkhoff T., Tatem A., Sorichetta A. 2025. The spatial distribution of population in 2015-2030 at a resolution of 30 arc (approximately 1km at the equator) R2025A version v1. Global Demographic Data Project - Funded by The Bill and Melinda Gates Foundation (INV-045237). WorldPop - School of Geography and Environmental Science, University of Southampton. DOI:10.5258/SOTON/WP00845",
+  "summaries": {
+    "worldpop:year": [
+      2015,
+      2016,
+      2017,
+      2018,
+      2019,
+      2020,
+      2021,
+      2022,
+      2023,
+      2024,
+      2025,
+      2026,
+      2027,
+      2028,
+      2029,
+      2030
+    ],
+    "worldpop:release": [
+      "R2025A"
+    ]
+  },
+  "item_assets": {
+    "data": {
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "roles": [
+        "data"
+      ],
+      "data_type": "float32",
+      "nodata": -99999,
+      "unit": "people per cell",
+      "title": "Population count"
+    },
+    "source": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "source"
+      ],
+      "title": "WorldPop's original global mosaic, 2015 (GeoTIFF on data.worldpop.org)"
+    }
+  },
+  "links": [
+    {
+      "rel": "root",
+      "href": "../catalog.json",
+      "type": "application/json",
+      "title": "WorldPop R2025A"
+    },
+    {
+      "rel": "parent",
+      "href": "../catalog.json",
+      "type": "application/json",
+      "title": "WorldPop R2025A"
+    },
+    {
+      "rel": "describedby",
+      "href": "./README.md",
+      "type": "text/markdown",
+      "title": "Collection README"
+    },
+    {
+      "rel": "agents",
+      "href": "./AGENTS.md",
+      "type": "text/markdown",
+      "title": "Collection agent guide"
+    },
+    {
+      "rel": "license",
+      "href": "https://creativecommons.org/licenses/by/4.0/",
+      "type": "text/html",
+      "title": "Creative Commons Attribution 4.0 International"
+    },
+    {
+      "rel": "license",
+      "href": "https://hub.worldpop.org/data/licence.txt",
+      "type": "text/plain",
+      "title": "WorldPop's licence statement"
+    },
+    {
+      "rel": "via",
+      "href": "https://hub.worldpop.org/geodata/listing?id=135",
+      "type": "text/html",
+      "title": "This product on the WorldPop Hub"
+    },
+    {
+      "rel": "cite-as",
+      "href": "https://doi.org/10.5258/SOTON/WP00845",
+      "type": "text/html",
+      "title": "DOI 10.5258/SOTON/WP00845"
+    },
+    {
+      "rel": "canonical",
+      "href": "https://api.stac.worldpop.org/",
+      "type": "application/json",
+      "title": "The WorldPop STAC API (it lists the country files, not these mosaics)"
+    },
+    {
+      "rel": "item",
+      "href": "./global_pop_2015_CN_1km_R2025A_UA_v1/global_pop_2015_CN_1km_R2025A_UA_v1.json",
+      "type": "application/geo+json",
+      "title": "Global population count, 2015, 1 km"
+    },
+    {
+      "rel": "item",
+      "href": "./global_pop_2016_CN_1km_R2025A_UA_v1/global_pop_2016_CN_1km_R2025A_UA_v1.json",
+      "type": "application/geo+json",
+      "title": "Global population count, 2016, 1 km"
+    },
+    {
+      "rel": "item",
+      "href": "./global_pop_2017_CN_1km_R2025A_UA_v1/global_pop_2017_CN_1km_R2025A_UA_v1.json",
+      "type": "application/geo+json",
+      "title": "Global population count, 2017, 1 km"
+    },
+    {
+      "rel": "item",
+      "href": "./global_pop_2018_CN_1km_R2025A_UA_v1/global_pop_2018_CN_1km_R2025A_UA_v1.json",
+      "type": "application/geo+json",
+      "title": "Global population count, 2018, 1 km"
+    },
+    {
+      "rel": "item",
+      "href": "./global_pop_2019_CN_1km_R2025A_UA_v1/global_pop_2019_CN_1km_R2025A_UA_v1.json",
+      "type": "application/geo+json",
+      "title": "Global population count, 2019, 1 km"
+    },
+    {
+      "rel": "item",
+      "href": "./global_pop_2020_CN_1km_R2025A_UA_v1/global_pop_2020_CN_1km_R2025A_UA_v1.json",
+      "type": "application/geo+json",
+      "title": "Global population count, 2020, 1 km"
+    },
+    {
+      "rel": "item",
+      "href": "./global_pop_2021_CN_1km_R2025A_UA_v1/global_pop_2021_CN_1km_R2025A_UA_v1.json",
+      "type": "application/geo+json",
+      "title": "Global population count, 2021, 1 km"
+    },
+    {
+      "rel": "item",
+      "href": "./global_pop_2022_CN_1km_R2025A_UA_v1/global_pop_2022_CN_1km_R2025A_UA_v1.json",
+      "type": "application/geo+json",
+      "title": "Global population count, 2022, 1 km"
+    },
+    {
+      "rel": "item",
+      "href": "./global_pop_2023_CN_1km_R2025A_UA_v1/global_pop_2023_CN_1km_R2025A_UA_v1.json",
+      "type": "application/geo+json",
+      "title": "Global population count, 2023, 1 km"
+    },
+    {
+      "rel": "item",
+      "href": "./global_pop_2024_CN_1km_R2025A_UA_v1/global_pop_2024_CN_1km_R2025A_UA_v1.json",
+      "type": "application/geo+json",
+      "title": "Global population count, 2024, 1 km"
+    },
+    {
+      "rel": "item",
+      "href": "./global_pop_2025_CN_1km_R2025A_UA_v1/global_pop_2025_CN_1km_R2025A_UA_v1.json",
+      "type": "application/geo+json",
+      "title": "Global population count, 2025, 1 km"
+    },
+    {
+      "rel": "item",
+      "href": "./global_pop_2026_CN_1km_R2025A_UA_v1/global_pop_2026_CN_1km_R2025A_UA_v1.json",
+      "type": "application/geo+json",
+      "title": "Global population count, 2026, 1 km"
+    },
+    {
+      "rel": "item",
+      "href": "./global_pop_2027_CN_1km_R2025A_UA_v1/global_pop_2027_CN_1km_R2025A_UA_v1.json",
+      "type": "application/geo+json",
+      "title": "Global population count, 2027, 1 km"
+    },
+    {
+      "rel": "item",
+      "href": "./global_pop_2028_CN_1km_R2025A_UA_v1/global_pop_2028_CN_1km_R2025A_UA_v1.json",
+      "type": "application/geo+json",
+      "title": "Global population count, 2028, 1 km"
+    },
+    {
+      "rel": "item",
+      "href": "./global_pop_2029_CN_1km_R2025A_UA_v1/global_pop_2029_CN_1km_R2025A_UA_v1.json",
+      "type": "application/geo+json",
+      "title": "Global population count, 2029, 1 km"
+    },
+    {
+      "rel": "item",
+      "href": "./global_pop_2030_CN_1km_R2025A_UA_v1/global_pop_2030_CN_1km_R2025A_UA_v1.json",
+      "type": "application/geo+json",
+      "title": "Global population count, 2030, 1 km"
+    },
+    {
+      "rel": "related",
+      "href": "../population-1km/collection.json",
+      "type": "application/json",
+      "title": "WorldPop population counts, 1 km, by country (R2025A)"
+    },
+    {
+      "rel": "related",
+      "href": "../age-sex-global-1km/collection.json",
+      "type": "application/json",
+      "title": "WorldPop global age and sex mosaics, 1 km (R2025A)"
+    },
+    {
+      "rel": "alternate",
+      "href": "https://browser.portolan-sdi.org/#/external/data.source.coop/portolan-mirrors/worldpop/global-population-1km/collection.json",
+      "type": "text/html",
+      "title": "Open in the data browser"
+    },
+    {
+      "rel": "vcs",
+      "href": "https://github.com/portolan-mirrors/worldpop",
+      "type": "text/html",
+      "title": "Source repository"
+    },
+    {
+      "rel": "issues",
+      "href": "https://github.com/portolan-mirrors/worldpop/issues",
+      "type": "text/html",
+      "title": "Report a problem"
+    },
+    {
+      "rel": "about",
+      "href": "https://source.coop/portolan-mirrors/worldpop",
+      "type": "text/html",
+      "title": "Hosting repository on Source Cooperative"
+    }
+  ],
+  "assets": {
+    "items": {
+      "href": "./items.parquet",
+      "type": "application/vnd.apache.parquet",
+      "roles": [
+        "collection-mirror"
+      ],
+      "title": "Item index (stac-geoparquet)",
+      "description": "Every item of this collection, one row per year. Query this rather than crawling the item JSON.",
+      "file:size": 22780,
+      "file:checksum": "122087df162bc3672f1d943a30e148d6d77e8157319ce0e4bb0e33e13a4b6fb367d8"
+    },
+    "overview": {
+      "href": "./overview.tif",
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "roles": [
+        "overview",
+        "visual"
+      ],
+      "title": "Population per 1 km cell, 2025: global overview built by this mirror",
+      "description": "An 8-bit RGBA picture of WorldPop's 2025 global population mosaic (1 km), in the legend colours of the default style, with alpha 0 where the source has no data. Built by tools/make_overview.py. Its pixels are colours, not counts: use the rasters for analysis.",
+      "file:size": 50228016,
+      "file:checksum": "12205264cc3b443acf29d34e63ea05741f68bd2cbb8ea72e98549ea26e5b5aac76b5",
+      "datetime": "2025-01-01T00:00:00Z",
+      "proj:code": "EPSG:4326",
+      "proj:shape": [
+        17280,
+        43200
+      ],
+      "proj:transform": [
+        0.008333333333333333,
+        0.0,
+        -180.0,
+        0.0,
+        -0.008333333333333333,
+        84.0
+      ],
+      "data_type": "uint8",
+      "bands": [
+        {
+          "name": "red",
+          "description": "Red of the legend colour"
+        },
+        {
+          "name": "green",
+          "description": "Green of the legend colour"
+        },
+        {
+          "name": "blue",
+          "description": "Blue of the legend colour"
+        },
+        {
+          "name": "alpha",
+          "description": "255 where the source has a value, 0 where it has no data"
+        }
+      ]
+    },
+    "style": {
+      "href": "./styles/default.json",
+      "type": "application/vnd.mapbox.style+json",
+      "roles": [
+        "style",
+        "default"
+      ],
+      "title": "People per 1 km cell, 2025, in seven classes",
+      "description": "MapLibre style over this collection's overview COG (cog:// protocol), with the legend in its metadata.",
+      "file:size": 1899,
+      "file:checksum": "1220fc027caf14a369f60ba8fd709228e34aa0aff6b8b2d38a10e7943e3bf0bf27e2"
+    },
+    "thumbnail": {
+      "href": "./thumbnail.png",
+      "type": "image/png",
+      "roles": [
+        "thumbnail"
+      ],
+      "title": "Thumbnail",
+      "description": "Western Europe: the 2025 population overview over Esri World Light Gray.",
+      "file:size": 250204,
+      "file:checksum": "1220b03d6ac000cc009dee666d139cac084a996d056f375aeefc9bcd924e677057c7"
+    },
+    "release-statement": {
+      "href": "https://data.worldpop.org/repo/prj/Global_2015_2030/R2025A/doc/Global2_Release_Statement_R2025A_v1.pdf",
+      "type": "application/pdf",
+      "roles": [
+        "metadata"
+      ],
+      "title": "R2025A release statement (WorldPop, PDF)",
+      "description": "How the Global2 R2025A data were made, the file naming key, limitations and use recommendations.",
+      "file:size": 568633,
+      "file:checksum": "12201a23e31f49102b599026f29a8a36d62b5507d36131bd37b66ba834b5ad24f243"
+    },
+    "census-sources": {
+      "href": "https://data.worldpop.org/repo/prj/Global_2015_2030/R2025A/doc/census/global2_census_data_sources_R2025A_v1.xlsx",
+      "type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "roles": [
+        "metadata"
+      ],
+      "title": "Census input sources per country (WorldPop, XLSX)",
+      "description": "The census and projection inputs WorldPop used for each country.",
+      "file:size": 84201,
+      "file:checksum": "1220de7617ef902fa317cea050833213dea0bcabd25c0be19409e447a79f27784196"
+    }
+  }
+}

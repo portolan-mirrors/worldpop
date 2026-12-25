@@ -1,0 +1,84 @@
+{
+  "version": 8,
+  "name": "WorldPop Degree of Urbanisation, 1 km, by country (R2025A): Degree of Urbanisation L2 classes, 2025",
+  "metadata": {
+    "portolan:description": "Degree of Urbanisation L2 classes, 2025, from this collection's overview COG (RGBA, legend colours baked in). No data is transparent. Needs maplibre-cog-protocol for cog:// sources.",
+    "portolan:legend": {
+      "title": "Degree of Urbanisation class",
+      "entries": [
+        {
+          "value": 30,
+          "label": "Urban centre",
+          "color": "#E31A1C"
+        },
+        {
+          "value": 23,
+          "label": "Dense urban cluster",
+          "color": "#A6400B"
+        },
+        {
+          "value": 22,
+          "label": "Semi-dense urban cluster",
+          "color": "#D9A441"
+        },
+        {
+          "value": 21,
+          "label": "Suburban or peri-urban",
+          "color": "#FFEE58"
+        },
+        {
+          "value": 13,
+          "label": "Rural cluster",
+          "color": "#3B6E2E"
+        },
+        {
+          "value": 12,
+          "label": "Low density rural",
+          "color": "#A1C76A"
+        },
+        {
+          "value": 11,
+          "label": "Very low density rural",
+          "color": "#D7EBB0"
+        },
+        {
+          "value": 10,
+          "label": "Water",
+          "color": "#8EC2EE"
+        }
+      ]
+    }
+  },
+  "sources": {
+    "basemap": {
+      "type": "raster",
+      "tileSize": 256,
+      "attribution": "Esri, HERE, Garmin, (c) OpenStreetMap contributors",
+      "tiles": [
+        "https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}"
+      ]
+    },
+    "worldpop": {
+      "type": "raster",
+      "tileSize": 256,
+      "url": "cog://https://data.source.coop/portolan-mirrors/worldpop/degree-of-urbanisation/overview.tif",
+      "attribution": "WorldPop, University of Southampton (CC BY 4.0)"
+    }
+  },
+  "layers": [
+    {
+      "id": "basemap",
+      "type": "raster",
+      "source": "basemap"
+    },
+    {
+      "id": "worldpop",
+      "type": "raster",
+      "source": "worldpop",
+      "paint": {
+        "raster-resampling": "nearest",
+        "raster-opacity": 0.9
+      }
+    }
+  ]
+}

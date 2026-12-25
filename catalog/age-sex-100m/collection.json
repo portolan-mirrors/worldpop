@@ -1,0 +1,2683 @@
+{
+  "type": "Collection",
+  "stac_version": "1.1.0",
+  "stac_extensions": [
+    "https://schemas.portolan-sdi.org/portolan/v0.3.0/schema.json",
+    "https://stac-extensions.github.io/item-assets/v1.0.0/schema.json",
+    "https://stac-extensions.github.io/file/v2.1.0/schema.json",
+    "https://stac-extensions.github.io/projection/v2.0.0/schema.json",
+    "https://stac-extensions.github.io/scientific/v1.0.0/schema.json",
+    "https://stac-extensions.github.io/contacts/v1.0.0/schema.json"
+  ],
+  "id": "age-sex-100m",
+  "title": "WorldPop age and sex structures, 100 m, by country (R2025A)",
+  "description": "WorldPop's R2025A estimates of people per 100 m cell by sex and by age group (under 1, 1 to 4, then five-year groups up to 90 and over), per country and year from 2015 to 2030: 60 to 62 GeoTIFFs per item. The archive is about 9 TB, so files carry their size but no checksum. The rasters stay on data.worldpop.org, which serves whole files only: it ignores HTTP Range requests and sends no CORS headers, so download a file before you read it. Read the [agent guide](AGENTS.md) before you query.",
+  "keywords": [
+    "age structure",
+    "sex structure",
+    "demography",
+    "under five",
+    "children",
+    "100 m",
+    "WorldPop",
+    "R2025A"
+  ],
+  "license": "CC-BY-4.0",
+  "providers": [
+    {
+      "name": "WorldPop, University of Southampton",
+      "roles": [
+        "producer",
+        "licensor"
+      ],
+      "url": "https://www.worldpop.org",
+      "description": "Produced the R2025A Global2 demographic data and publishes it on data.worldpop.org and in its STAC API."
+    },
+    {
+      "name": "Portolan Mirrors",
+      "roles": [
+        "host"
+      ],
+      "url": "https://source.coop/portolan-mirrors/worldpop",
+      "email": "nissim@radiant.earth",
+      "description": "Maintains this mirror's STAC, item index, overviews and docs. The rasters stay on data.worldpop.org."
+    }
+  ],
+  "contacts": [
+    {
+      "name": "Portolan Mirrors",
+      "organization": "Portolan Mirrors",
+      "roles": [
+        "maintainer"
+      ],
+      "emails": [
+        {
+          "value": "nissim@radiant.earth"
+        }
+      ]
+    }
+  ],
+  "extent": {
+    "spatial": {
+      "bbox": [
+        [
+          -180.0,
+          -56.52583277122999,
+          179.99999856,
+          83.66166666802
+        ]
+      ]
+    },
+    "temporal": {
+      "interval": [
+        [
+          "2015-01-01T00:00:00Z",
+          "2030-01-01T00:00:00Z"
+        ]
+      ]
+    }
+  },
+  "updated": "2026-12-25T08:27:09Z",
+  "worldpop:source_updated": "2026-01-21T17:20:50Z",
+  "sci:doi": "10.5258/SOTON/WP00841",
+  "sci:citation": "Bondarenko M., Priyatikanto R., Tejedor-Garavito N., Zhang W., McKeen T., Cunningham A., Woods T., Hilton J., Cihan D., Nosatiuk B., Brinkhoff T., Tatem A., Sorichetta A. 2025 Estimates of 2015-2030 total number of people per grid square broken down by gender and age groupings at a resolution of 3 arc (approximately 100m at the equator) R2025A version v1. Global Demographic Data Project - Funded by The Bill and Melinda Gates Foundation (INV-045237). WorldPop - School of Geography and Environmental Science, University of Southampton. DOI:10.5258/SOTON/WP00841",
+  "summaries": {
+    "worldpop:year": [
+      2015,
+      2016,
+      2017,
+      2018,
+      2019,
+      2020,
+      2021,
+      2022,
+      2023,
+      2024,
+      2025,
+      2026,
+      2027,
+      2028,
+      2029,
+      2030
+    ],
+    "worldpop:release": [
+      "R2025A"
+    ],
+    "worldpop:iso3": [
+      "ABW",
+      "AFG",
+      "AGO",
+      "AIA",
+      "ALA",
+      "ALB",
+      "AND",
+      "ARE",
+      "ARG",
+      "ARM",
+      "ASM",
+      "ATG",
+      "AUS",
+      "AUT",
+      "AZE",
+      "BDI",
+      "BEL",
+      "BEN",
+      "BES",
+      "BFA",
+      "BGD",
+      "BGR",
+      "BHR",
+      "BHS",
+      "BIH",
+      "BLM",
+      "BLR",
+      "BLZ",
+      "BMU",
+      "BOL",
+      "BRA",
+      "BRB",
+      "BRN",
+      "BTN",
+      "BWA",
+      "CAF",
+      "CAN",
+      "CCK",
+      "CHE",
+      "CHL",
+      "CHN",
+      "CIV",
+      "CMR",
+      "COD",
+      "COG",
+      "COK",
+      "COL",
+      "COM",
+      "CPV",
+      "CRI",
+      "CUB",
+      "CUW",
+      "CXR",
+      "CYM",
+      "CYP",
+      "CZE",
+      "DEU",
+      "DJI",
+      "DMA",
+      "DNK",
+      "DOM",
+      "DZA",
+      "ECU",
+      "EGY",
+      "ERI",
+      "ESH",
+      "ESP",
+      "EST",
+      "ETH",
+      "FIN",
+      "FJI",
+      "FLK",
+      "FRA",
+      "FRO",
+      "FSM",
+      "GAB",
+      "GBR",
+      "GEO",
+      "GGY",
+      "GHA",
+      "GIB",
+      "GIN",
+      "GLP",
+      "GMB",
+      "GNB",
+      "GNQ",
+      "GRC",
+      "GRD",
+      "GRL",
+      "GTM",
+      "GUF",
+      "GUM",
+      "GUY",
+      "HKG",
+      "HND",
+      "HRV",
+      "HTI",
+      "HUN",
+      "IDN",
+      "IMN",
+      "IND",
+      "IRL",
+      "IRN",
+      "IRQ",
+      "ISL",
+      "ISR",
+      "ITA",
+      "JAM",
+      "JEY",
+      "JOR",
+      "JPN",
+      "KAZ",
+      "KEN",
+      "KGZ",
+      "KHM",
+      "KIR",
+      "KNA",
+      "KOR",
+      "KWT",
+      "LAO",
+      "LBN",
+      "LBR",
+      "LBY",
+      "LCA",
+      "LIE",
+      "LKA",
+      "LSO",
+      "LTU",
+      "LUX",
+      "LVA",
+      "MAC",
+      "MAF",
+      "MAR",
+      "MCO",
+      "MDA",
+      "MDG",
+      "MDV",
+      "MEX",
+      "MHL",
+      "MKD",
+      "MLI",
+      "MLT",
+      "MMR",
+      "MNE",
+      "MNG",
+      "MNP",
+      "MOZ",
+      "MRT",
+      "MSR",
+      "MTQ",
+      "MUS",
+      "MWI",
+      "MYS",
+      "MYT",
+      "NAM",
+      "NCL",
+      "NER",
+      "NFK",
+      "NGA",
+      "NIC",
+      "NIU",
+      "NLD",
+      "NOR",
+      "NPL",
+      "NRU",
+      "NZL",
+      "OMN",
+      "PAK",
+      "PAN",
+      "PCN",
+      "PER",
+      "PHL",
+      "PLW",
+      "PNG",
+      "POL",
+      "PRI",
+      "PRK",
+      "PRT",
+      "PRY",
+      "PSE",
+      "PYF",
+      "QAT",
+      "REU",
+      "ROU",
+      "RUS",
+      "RWA",
+      "SAU",
+      "SDN",
+      "SEN",
+      "SGP",
+      "SHN",
+      "SJM",
+      "SLB",
+      "SLE",
+      "SLV",
+      "SMR",
+      "SOM",
+      "SPM",
+      "SRB",
+      "SSD",
+      "STP",
+      "SUR",
+      "SVK",
+      "SVN",
+      "SWE",
+      "SWZ",
+      "SXM",
+      "SYC",
+      "SYR",
+      "TCA",
+      "TCD",
+      "TGO",
+      "THA",
+      "TJK",
+      "TKL",
+      "TKM",
+      "TLS",
+      "TON",
+      "TTO",
+      "TUN",
+      "TUR",
+      "TUV",
+      "TWN",
+      "TZA",
+      "UGA",
+      "UKR",
+      "URY",
+      "USA",
+      "UZB",
+      "VCT",
+      "VEN",
+      "VGB",
+      "VIR",
+      "VNM",
+      "VUT",
+      "WLF",
+      "WSM",
+      "YEM",
+      "ZAF",
+      "ZMB",
+      "ZWE"
+    ]
+  },
+  "item_assets": {
+    "archive": {
+      "type": "application/zip",
+      "roles": [
+        "archive",
+        "source"
+      ],
+      "title": "All bands of this item (ZIP)"
+    },
+    "female_00": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999.0,
+      "unit": "people per cell",
+      "title": "Female, 0 to 12 months"
+    },
+    "female_01": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999.0,
+      "unit": "people per cell",
+      "title": "Female, 1 to 4 years"
+    },
+    "female_05": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999.0,
+      "unit": "people per cell",
+      "title": "Female, 5 to 9 years"
+    },
+    "female_10": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999.0,
+      "unit": "people per cell",
+      "title": "Female, 10 to 14 years"
+    },
+    "female_15": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999.0,
+      "unit": "people per cell",
+      "title": "Female, 15 to 19 years"
+    },
+    "female_20": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999.0,
+      "unit": "people per cell",
+      "title": "Female, 20 to 24 years"
+    },
+    "female_25": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999.0,
+      "unit": "people per cell",
+      "title": "Female, 25 to 29 years"
+    },
+    "female_30": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999.0,
+      "unit": "people per cell",
+      "title": "Female, 30 to 34 years"
+    },
+    "female_35": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999.0,
+      "unit": "people per cell",
+      "title": "Female, 35 to 39 years"
+    },
+    "female_40": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999.0,
+      "unit": "people per cell",
+      "title": "Female, 40 to 44 years"
+    },
+    "female_45": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999.0,
+      "unit": "people per cell",
+      "title": "Female, 45 to 49 years"
+    },
+    "female_50": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999.0,
+      "unit": "people per cell",
+      "title": "Female, 50 to 54 years"
+    },
+    "female_55": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999.0,
+      "unit": "people per cell",
+      "title": "Female, 55 to 59 years"
+    },
+    "female_60": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999.0,
+      "unit": "people per cell",
+      "title": "Female, 60 to 64 years"
+    },
+    "female_65": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999.0,
+      "unit": "people per cell",
+      "title": "Female, 65 to 69 years"
+    },
+    "female_70": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999.0,
+      "unit": "people per cell",
+      "title": "Female, 70 to 74 years"
+    },
+    "female_75": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999.0,
+      "unit": "people per cell",
+      "title": "Female, 75 to 79 years"
+    },
+    "female_80": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999.0,
+      "unit": "people per cell",
+      "title": "Female, 80 to 84 years"
+    },
+    "female_85": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999.0,
+      "unit": "people per cell",
+      "title": "Female, 85 to 89 years"
+    },
+    "female_90": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999.0,
+      "unit": "people per cell",
+      "title": "Female, 90 years and over"
+    },
+    "male_00": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999.0,
+      "unit": "people per cell",
+      "title": "Male, 0 to 12 months"
+    },
+    "male_01": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999.0,
+      "unit": "people per cell",
+      "title": "Male, 1 to 4 years"
+    },
+    "male_05": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999.0,
+      "unit": "people per cell",
+      "title": "Male, 5 to 9 years"
+    },
+    "male_10": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999.0,
+      "unit": "people per cell",
+      "title": "Male, 10 to 14 years"
+    },
+    "male_15": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999.0,
+      "unit": "people per cell",
+      "title": "Male, 15 to 19 years"
+    },
+    "male_20": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999.0,
+      "unit": "people per cell",
+      "title": "Male, 20 to 24 years"
+    },
+    "male_25": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999.0,
+      "unit": "people per cell",
+      "title": "Male, 25 to 29 years"
+    },
+    "male_30": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999.0,
+      "unit": "people per cell",
+      "title": "Male, 30 to 34 years"
+    },
+    "male_35": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999.0,
+      "unit": "people per cell",
+      "title": "Male, 35 to 39 years"
+    },
+    "male_40": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999.0,
+      "unit": "people per cell",
+      "title": "Male, 40 to 44 years"
+    },
+    "male_45": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999.0,
+      "unit": "people per cell",
+      "title": "Male, 45 to 49 years"
+    },
+    "male_50": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999.0,
+      "unit": "people per cell",
+      "title": "Male, 50 to 54 years"
+    },
+    "male_55": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999.0,
+      "unit": "people per cell",
+      "title": "Male, 55 to 59 years"
+    },
+    "male_60": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999.0,
+      "unit": "people per cell",
+      "title": "Male, 60 to 64 years"
+    },
+    "male_65": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999.0,
+      "unit": "people per cell",
+      "title": "Male, 65 to 69 years"
+    },
+    "male_70": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999.0,
+      "unit": "people per cell",
+      "title": "Male, 70 to 74 years"
+    },
+    "male_75": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999.0,
+      "unit": "people per cell",
+      "title": "Male, 75 to 79 years"
+    },
+    "male_80": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999.0,
+      "unit": "people per cell",
+      "title": "Male, 80 to 84 years"
+    },
+    "male_85": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999.0,
+      "unit": "people per cell",
+      "title": "Male, 85 to 89 years"
+    },
+    "male_90": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999.0,
+      "unit": "people per cell",
+      "title": "Male, 90 years and over"
+    },
+    "total_00": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999.0,
+      "unit": "people per cell",
+      "title": "Total, 0 to 12 months"
+    },
+    "total_01": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999.0,
+      "unit": "people per cell",
+      "title": "Total, 1 to 4 years"
+    },
+    "total_05": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999.0,
+      "unit": "people per cell",
+      "title": "Total, 5 to 9 years"
+    },
+    "total_10": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999.0,
+      "unit": "people per cell",
+      "title": "Total, 10 to 14 years"
+    },
+    "total_15": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999.0,
+      "unit": "people per cell",
+      "title": "Total, 15 to 19 years"
+    },
+    "total_20": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999.0,
+      "unit": "people per cell",
+      "title": "Total, 20 to 24 years"
+    },
+    "total_25": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999.0,
+      "unit": "people per cell",
+      "title": "Total, 25 to 29 years"
+    },
+    "total_30": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999.0,
+      "unit": "people per cell",
+      "title": "Total, 30 to 34 years"
+    },
+    "total_35": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999.0,
+      "unit": "people per cell",
+      "title": "Total, 35 to 39 years"
+    },
+    "total_40": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999.0,
+      "unit": "people per cell",
+      "title": "Total, 40 to 44 years"
+    },
+    "total_45": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999.0,
+      "unit": "people per cell",
+      "title": "Total, 45 to 49 years"
+    },
+    "total_50": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999.0,
+      "unit": "people per cell",
+      "title": "Total, 50 to 54 years"
+    },
+    "total_55": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999.0,
+      "unit": "people per cell",
+      "title": "Total, 55 to 59 years"
+    },
+    "total_60": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999.0,
+      "unit": "people per cell",
+      "title": "Total, 60 to 64 years"
+    },
+    "total_65": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999.0,
+      "unit": "people per cell",
+      "title": "Total, 65 to 69 years"
+    },
+    "total_70": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999.0,
+      "unit": "people per cell",
+      "title": "Total, 70 to 74 years"
+    },
+    "total_75": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999.0,
+      "unit": "people per cell",
+      "title": "Total, 75 to 79 years"
+    },
+    "total_80": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999.0,
+      "unit": "people per cell",
+      "title": "Total, 80 to 84 years"
+    },
+    "total_85": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999.0,
+      "unit": "people per cell",
+      "title": "Total, 85 to 89 years"
+    },
+    "total_90": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999.0,
+      "unit": "people per cell",
+      "title": "Total, 90 years and over"
+    },
+    "total_female": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999.0,
+      "unit": "people per cell",
+      "title": "Total females, all ages"
+    },
+    "total_male": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999.0,
+      "unit": "people per cell",
+      "title": "Total males, all ages"
+    }
+  },
+  "links": [
+    {
+      "rel": "root",
+      "href": "../catalog.json",
+      "type": "application/json",
+      "title": "WorldPop R2025A"
+    },
+    {
+      "rel": "parent",
+      "href": "../catalog.json",
+      "type": "application/json",
+      "title": "WorldPop R2025A"
+    },
+    {
+      "rel": "describedby",
+      "href": "./README.md",
+      "type": "text/markdown",
+      "title": "Collection README"
+    },
+    {
+      "rel": "agents",
+      "href": "./AGENTS.md",
+      "type": "text/markdown",
+      "title": "Collection agent guide"
+    },
+    {
+      "rel": "license",
+      "href": "https://creativecommons.org/licenses/by/4.0/",
+      "type": "text/html",
+      "title": "Creative Commons Attribution 4.0 International"
+    },
+    {
+      "rel": "license",
+      "href": "https://hub.worldpop.org/data/licence.txt",
+      "type": "text/plain",
+      "title": "WorldPop's licence statement"
+    },
+    {
+      "rel": "via",
+      "href": "https://hub.worldpop.org/geodata/listing?id=139",
+      "type": "text/html",
+      "title": "This product on the WorldPop Hub"
+    },
+    {
+      "rel": "cite-as",
+      "href": "https://doi.org/10.5258/SOTON/WP00841",
+      "type": "text/html",
+      "title": "DOI 10.5258/SOTON/WP00841"
+    },
+    {
+      "rel": "canonical",
+      "href": "https://api.stac.worldpop.org/collections",
+      "type": "application/json",
+      "title": "WorldPop STAC API collections (one per country)"
+    },
+    {
+      "rel": "child",
+      "href": "./abw/catalog.json",
+      "type": "application/json",
+      "title": "Aruba (ABW), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./afg/catalog.json",
+      "type": "application/json",
+      "title": "Afghanistan (AFG), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./ago/catalog.json",
+      "type": "application/json",
+      "title": "Angola (AGO), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./aia/catalog.json",
+      "type": "application/json",
+      "title": "Anguilla (AIA), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./ala/catalog.json",
+      "type": "application/json",
+      "title": "Åland Islands (ALA), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./alb/catalog.json",
+      "type": "application/json",
+      "title": "Albania (ALB), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./and/catalog.json",
+      "type": "application/json",
+      "title": "Andorra (AND), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./are/catalog.json",
+      "type": "application/json",
+      "title": "United Arab Emirates (ARE), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./arg/catalog.json",
+      "type": "application/json",
+      "title": "Argentina (ARG), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./arm/catalog.json",
+      "type": "application/json",
+      "title": "Armenia (ARM), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./asm/catalog.json",
+      "type": "application/json",
+      "title": "American Samoa (ASM), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./atg/catalog.json",
+      "type": "application/json",
+      "title": "Antigua and Barbuda (ATG), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./aus/catalog.json",
+      "type": "application/json",
+      "title": "Australia (AUS), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./aut/catalog.json",
+      "type": "application/json",
+      "title": "Austria (AUT), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./aze/catalog.json",
+      "type": "application/json",
+      "title": "Azerbaijan (AZE), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./bdi/catalog.json",
+      "type": "application/json",
+      "title": "Burundi (BDI), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./bel/catalog.json",
+      "type": "application/json",
+      "title": "Belgium (BEL), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./ben/catalog.json",
+      "type": "application/json",
+      "title": "Benin (BEN), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./bes/catalog.json",
+      "type": "application/json",
+      "title": "Bonaire, Sint Eustatius and Saba (BES), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./bfa/catalog.json",
+      "type": "application/json",
+      "title": "Burkina Faso (BFA), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./bgd/catalog.json",
+      "type": "application/json",
+      "title": "Bangladesh (BGD), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./bgr/catalog.json",
+      "type": "application/json",
+      "title": "Bulgaria (BGR), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./bhr/catalog.json",
+      "type": "application/json",
+      "title": "Bahrain (BHR), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./bhs/catalog.json",
+      "type": "application/json",
+      "title": "Bahamas (BHS), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./bih/catalog.json",
+      "type": "application/json",
+      "title": "Bosnia and Herzegovina (BIH), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./blm/catalog.json",
+      "type": "application/json",
+      "title": "Saint Barthélemy (BLM), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./blr/catalog.json",
+      "type": "application/json",
+      "title": "Belarus (BLR), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./blz/catalog.json",
+      "type": "application/json",
+      "title": "Belize (BLZ), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./bmu/catalog.json",
+      "type": "application/json",
+      "title": "Bermuda (BMU), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./bol/catalog.json",
+      "type": "application/json",
+      "title": "Bolivia, Plurinational State of (BOL), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./bra/catalog.json",
+      "type": "application/json",
+      "title": "Brazil (BRA), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./brb/catalog.json",
+      "type": "application/json",
+      "title": "Barbados (BRB), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./brn/catalog.json",
+      "type": "application/json",
+      "title": "Brunei Darussalam (BRN), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./btn/catalog.json",
+      "type": "application/json",
+      "title": "Bhutan (BTN), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./bwa/catalog.json",
+      "type": "application/json",
+      "title": "Botswana (BWA), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./caf/catalog.json",
+      "type": "application/json",
+      "title": "Central African Republic (CAF), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./can/catalog.json",
+      "type": "application/json",
+      "title": "Canada (CAN), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./cck/catalog.json",
+      "type": "application/json",
+      "title": "Cocos (Keeling) Islands (CCK), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./che/catalog.json",
+      "type": "application/json",
+      "title": "Switzerland (CHE), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./chl/catalog.json",
+      "type": "application/json",
+      "title": "Chile (CHL), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./chn/catalog.json",
+      "type": "application/json",
+      "title": "China (CHN), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./civ/catalog.json",
+      "type": "application/json",
+      "title": "Côte d'Ivoire (CIV), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./cmr/catalog.json",
+      "type": "application/json",
+      "title": "Cameroon (CMR), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./cod/catalog.json",
+      "type": "application/json",
+      "title": "Congo, The Democratic Republic of the (COD), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./cog/catalog.json",
+      "type": "application/json",
+      "title": "Congo (COG), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./cok/catalog.json",
+      "type": "application/json",
+      "title": "Cook Islands (COK), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./col/catalog.json",
+      "type": "application/json",
+      "title": "Colombia (COL), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./com/catalog.json",
+      "type": "application/json",
+      "title": "Comoros (COM), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./cpv/catalog.json",
+      "type": "application/json",
+      "title": "Cabo Verde (CPV), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./cri/catalog.json",
+      "type": "application/json",
+      "title": "Costa Rica (CRI), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./cub/catalog.json",
+      "type": "application/json",
+      "title": "Cuba (CUB), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./cuw/catalog.json",
+      "type": "application/json",
+      "title": "Curaçao (CUW), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./cxr/catalog.json",
+      "type": "application/json",
+      "title": "Christmas Island (CXR), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./cym/catalog.json",
+      "type": "application/json",
+      "title": "Cayman Islands (CYM), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./cyp/catalog.json",
+      "type": "application/json",
+      "title": "Cyprus (CYP), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./cze/catalog.json",
+      "type": "application/json",
+      "title": "Czechia (CZE), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./deu/catalog.json",
+      "type": "application/json",
+      "title": "Germany (DEU), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./dji/catalog.json",
+      "type": "application/json",
+      "title": "Djibouti (DJI), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./dma/catalog.json",
+      "type": "application/json",
+      "title": "Dominica (DMA), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./dnk/catalog.json",
+      "type": "application/json",
+      "title": "Denmark (DNK), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./dom/catalog.json",
+      "type": "application/json",
+      "title": "Dominican Republic (DOM), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./dza/catalog.json",
+      "type": "application/json",
+      "title": "Algeria (DZA), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./ecu/catalog.json",
+      "type": "application/json",
+      "title": "Ecuador (ECU), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./egy/catalog.json",
+      "type": "application/json",
+      "title": "Egypt (EGY), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./eri/catalog.json",
+      "type": "application/json",
+      "title": "Eritrea (ERI), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./esh/catalog.json",
+      "type": "application/json",
+      "title": "Western Sahara (ESH), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./esp/catalog.json",
+      "type": "application/json",
+      "title": "Spain (ESP), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./est/catalog.json",
+      "type": "application/json",
+      "title": "Estonia (EST), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./eth/catalog.json",
+      "type": "application/json",
+      "title": "Ethiopia (ETH), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./fin/catalog.json",
+      "type": "application/json",
+      "title": "Finland (FIN), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./fji/catalog.json",
+      "type": "application/json",
+      "title": "Fiji (FJI), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./flk/catalog.json",
+      "type": "application/json",
+      "title": "Falkland Islands (Malvinas) (FLK), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./fra/catalog.json",
+      "type": "application/json",
+      "title": "France (FRA), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./fro/catalog.json",
+      "type": "application/json",
+      "title": "Faroe Islands (FRO), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./fsm/catalog.json",
+      "type": "application/json",
+      "title": "Micronesia, Federated States of (FSM), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./gab/catalog.json",
+      "type": "application/json",
+      "title": "Gabon (GAB), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./gbr/catalog.json",
+      "type": "application/json",
+      "title": "United Kingdom (GBR), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./geo/catalog.json",
+      "type": "application/json",
+      "title": "Georgia (GEO), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./ggy/catalog.json",
+      "type": "application/json",
+      "title": "Guernsey (GGY), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./gha/catalog.json",
+      "type": "application/json",
+      "title": "Ghana (GHA), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./gib/catalog.json",
+      "type": "application/json",
+      "title": "Gibraltar (GIB), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./gin/catalog.json",
+      "type": "application/json",
+      "title": "Guinea (GIN), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./glp/catalog.json",
+      "type": "application/json",
+      "title": "Guadeloupe (GLP), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./gmb/catalog.json",
+      "type": "application/json",
+      "title": "Gambia (GMB), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./gnb/catalog.json",
+      "type": "application/json",
+      "title": "Guinea-Bissau (GNB), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./gnq/catalog.json",
+      "type": "application/json",
+      "title": "Equatorial Guinea (GNQ), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./grc/catalog.json",
+      "type": "application/json",
+      "title": "Greece (GRC), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./grd/catalog.json",
+      "type": "application/json",
+      "title": "Grenada (GRD), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./grl/catalog.json",
+      "type": "application/json",
+      "title": "Greenland (GRL), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./gtm/catalog.json",
+      "type": "application/json",
+      "title": "Guatemala (GTM), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./guf/catalog.json",
+      "type": "application/json",
+      "title": "French Guiana (GUF), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./gum/catalog.json",
+      "type": "application/json",
+      "title": "Guam (GUM), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./guy/catalog.json",
+      "type": "application/json",
+      "title": "Guyana (GUY), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./hkg/catalog.json",
+      "type": "application/json",
+      "title": "Hong Kong (HKG), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./hnd/catalog.json",
+      "type": "application/json",
+      "title": "Honduras (HND), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./hrv/catalog.json",
+      "type": "application/json",
+      "title": "Croatia (HRV), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./hti/catalog.json",
+      "type": "application/json",
+      "title": "Haiti (HTI), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./hun/catalog.json",
+      "type": "application/json",
+      "title": "Hungary (HUN), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./idn/catalog.json",
+      "type": "application/json",
+      "title": "Indonesia (IDN), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./imn/catalog.json",
+      "type": "application/json",
+      "title": "Isle of Man (IMN), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./ind/catalog.json",
+      "type": "application/json",
+      "title": "India (IND), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./irl/catalog.json",
+      "type": "application/json",
+      "title": "Ireland (IRL), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./irn/catalog.json",
+      "type": "application/json",
+      "title": "Iran, Islamic Republic of (IRN), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./irq/catalog.json",
+      "type": "application/json",
+      "title": "Iraq (IRQ), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./isl/catalog.json",
+      "type": "application/json",
+      "title": "Iceland (ISL), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./isr/catalog.json",
+      "type": "application/json",
+      "title": "Israel (ISR), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./ita/catalog.json",
+      "type": "application/json",
+      "title": "Italy (ITA), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./jam/catalog.json",
+      "type": "application/json",
+      "title": "Jamaica (JAM), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./jey/catalog.json",
+      "type": "application/json",
+      "title": "Jersey (JEY), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./jor/catalog.json",
+      "type": "application/json",
+      "title": "Jordan (JOR), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./jpn/catalog.json",
+      "type": "application/json",
+      "title": "Japan (JPN), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./kaz/catalog.json",
+      "type": "application/json",
+      "title": "Kazakhstan (KAZ), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./ken/catalog.json",
+      "type": "application/json",
+      "title": "Kenya (KEN), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./kgz/catalog.json",
+      "type": "application/json",
+      "title": "Kyrgyzstan (KGZ), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./khm/catalog.json",
+      "type": "application/json",
+      "title": "Cambodia (KHM), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./kir/catalog.json",
+      "type": "application/json",
+      "title": "Kiribati (KIR), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./kna/catalog.json",
+      "type": "application/json",
+      "title": "Saint Kitts and Nevis (KNA), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./kor/catalog.json",
+      "type": "application/json",
+      "title": "Korea, Republic of (KOR), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./kwt/catalog.json",
+      "type": "application/json",
+      "title": "Kuwait (KWT), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./lao/catalog.json",
+      "type": "application/json",
+      "title": "Lao People's Democratic Republic (LAO), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./lbn/catalog.json",
+      "type": "application/json",
+      "title": "Lebanon (LBN), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./lbr/catalog.json",
+      "type": "application/json",
+      "title": "Liberia (LBR), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./lby/catalog.json",
+      "type": "application/json",
+      "title": "Libya (LBY), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./lca/catalog.json",
+      "type": "application/json",
+      "title": "Saint Lucia (LCA), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./lie/catalog.json",
+      "type": "application/json",
+      "title": "Liechtenstein (LIE), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./lka/catalog.json",
+      "type": "application/json",
+      "title": "Sri Lanka (LKA), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./lso/catalog.json",
+      "type": "application/json",
+      "title": "Lesotho (LSO), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./ltu/catalog.json",
+      "type": "application/json",
+      "title": "Lithuania (LTU), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./lux/catalog.json",
+      "type": "application/json",
+      "title": "Luxembourg (LUX), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./lva/catalog.json",
+      "type": "application/json",
+      "title": "Latvia (LVA), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./mac/catalog.json",
+      "type": "application/json",
+      "title": "Macao (MAC), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./maf/catalog.json",
+      "type": "application/json",
+      "title": "Saint Martin (French part) (MAF), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./mar/catalog.json",
+      "type": "application/json",
+      "title": "Morocco (MAR), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./mco/catalog.json",
+      "type": "application/json",
+      "title": "Monaco (MCO), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./mda/catalog.json",
+      "type": "application/json",
+      "title": "Moldova, Republic of (MDA), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./mdg/catalog.json",
+      "type": "application/json",
+      "title": "Madagascar (MDG), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./mdv/catalog.json",
+      "type": "application/json",
+      "title": "Maldives (MDV), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./mex/catalog.json",
+      "type": "application/json",
+      "title": "Mexico (MEX), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./mhl/catalog.json",
+      "type": "application/json",
+      "title": "Marshall Islands (MHL), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./mkd/catalog.json",
+      "type": "application/json",
+      "title": "North Macedonia (MKD), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./mli/catalog.json",
+      "type": "application/json",
+      "title": "Mali (MLI), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./mlt/catalog.json",
+      "type": "application/json",
+      "title": "Malta (MLT), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./mmr/catalog.json",
+      "type": "application/json",
+      "title": "Myanmar (MMR), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./mne/catalog.json",
+      "type": "application/json",
+      "title": "Montenegro (MNE), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./mng/catalog.json",
+      "type": "application/json",
+      "title": "Mongolia (MNG), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./mnp/catalog.json",
+      "type": "application/json",
+      "title": "Northern Mariana Islands (MNP), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./moz/catalog.json",
+      "type": "application/json",
+      "title": "Mozambique (MOZ), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./mrt/catalog.json",
+      "type": "application/json",
+      "title": "Mauritania (MRT), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./msr/catalog.json",
+      "type": "application/json",
+      "title": "Montserrat (MSR), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./mtq/catalog.json",
+      "type": "application/json",
+      "title": "Martinique (MTQ), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./mus/catalog.json",
+      "type": "application/json",
+      "title": "Mauritius (MUS), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./mwi/catalog.json",
+      "type": "application/json",
+      "title": "Malawi (MWI), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./mys/catalog.json",
+      "type": "application/json",
+      "title": "Malaysia (MYS), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./myt/catalog.json",
+      "type": "application/json",
+      "title": "Mayotte (MYT), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./nam/catalog.json",
+      "type": "application/json",
+      "title": "Namibia (NAM), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./ncl/catalog.json",
+      "type": "application/json",
+      "title": "New Caledonia (NCL), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./ner/catalog.json",
+      "type": "application/json",
+      "title": "Niger (NER), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./nfk/catalog.json",
+      "type": "application/json",
+      "title": "Norfolk Island (NFK), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./nga/catalog.json",
+      "type": "application/json",
+      "title": "Nigeria (NGA), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./nic/catalog.json",
+      "type": "application/json",
+      "title": "Nicaragua (NIC), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./niu/catalog.json",
+      "type": "application/json",
+      "title": "Niue (NIU), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./nld/catalog.json",
+      "type": "application/json",
+      "title": "Netherlands (NLD), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./nor/catalog.json",
+      "type": "application/json",
+      "title": "Norway (NOR), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./npl/catalog.json",
+      "type": "application/json",
+      "title": "Nepal (NPL), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./nru/catalog.json",
+      "type": "application/json",
+      "title": "Nauru (NRU), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./nzl/catalog.json",
+      "type": "application/json",
+      "title": "New Zealand (NZL), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./omn/catalog.json",
+      "type": "application/json",
+      "title": "Oman (OMN), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./pak/catalog.json",
+      "type": "application/json",
+      "title": "Pakistan (PAK), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./pan/catalog.json",
+      "type": "application/json",
+      "title": "Panama (PAN), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./pcn/catalog.json",
+      "type": "application/json",
+      "title": "Pitcairn (PCN), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./per/catalog.json",
+      "type": "application/json",
+      "title": "Peru (PER), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./phl/catalog.json",
+      "type": "application/json",
+      "title": "Philippines (PHL), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./plw/catalog.json",
+      "type": "application/json",
+      "title": "Palau (PLW), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./png/catalog.json",
+      "type": "application/json",
+      "title": "Papua New Guinea (PNG), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./pol/catalog.json",
+      "type": "application/json",
+      "title": "Poland (POL), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./pri/catalog.json",
+      "type": "application/json",
+      "title": "Puerto Rico (PRI), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./prk/catalog.json",
+      "type": "application/json",
+      "title": "Korea, Democratic People's Republic of (PRK), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./prt/catalog.json",
+      "type": "application/json",
+      "title": "Portugal (PRT), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./pry/catalog.json",
+      "type": "application/json",
+      "title": "Paraguay (PRY), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./pse/catalog.json",
+      "type": "application/json",
+      "title": "Palestine, State of (PSE), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./pyf/catalog.json",
+      "type": "application/json",
+      "title": "French Polynesia (PYF), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./qat/catalog.json",
+      "type": "application/json",
+      "title": "Qatar (QAT), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./reu/catalog.json",
+      "type": "application/json",
+      "title": "Réunion (REU), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./rou/catalog.json",
+      "type": "application/json",
+      "title": "Romania (ROU), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./rus/catalog.json",
+      "type": "application/json",
+      "title": "Russian Federation (RUS), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./rwa/catalog.json",
+      "type": "application/json",
+      "title": "Rwanda (RWA), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./sau/catalog.json",
+      "type": "application/json",
+      "title": "Saudi Arabia (SAU), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./sdn/catalog.json",
+      "type": "application/json",
+      "title": "Sudan (SDN), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./sen/catalog.json",
+      "type": "application/json",
+      "title": "Senegal (SEN), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./sgp/catalog.json",
+      "type": "application/json",
+      "title": "Singapore (SGP), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./shn/catalog.json",
+      "type": "application/json",
+      "title": "Saint Helena, Ascension and Tristan da Cunha (SHN), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./sjm/catalog.json",
+      "type": "application/json",
+      "title": "Svalbard and Jan Mayen (SJM), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./slb/catalog.json",
+      "type": "application/json",
+      "title": "Solomon Islands (SLB), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./sle/catalog.json",
+      "type": "application/json",
+      "title": "Sierra Leone (SLE), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./slv/catalog.json",
+      "type": "application/json",
+      "title": "El Salvador (SLV), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./smr/catalog.json",
+      "type": "application/json",
+      "title": "San Marino (SMR), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./som/catalog.json",
+      "type": "application/json",
+      "title": "Somalia (SOM), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./spm/catalog.json",
+      "type": "application/json",
+      "title": "Saint Pierre and Miquelon (SPM), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./srb/catalog.json",
+      "type": "application/json",
+      "title": "Serbia (SRB), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./ssd/catalog.json",
+      "type": "application/json",
+      "title": "South Sudan (SSD), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./stp/catalog.json",
+      "type": "application/json",
+      "title": "Sao Tome and Principe (STP), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./sur/catalog.json",
+      "type": "application/json",
+      "title": "Suriname (SUR), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./svk/catalog.json",
+      "type": "application/json",
+      "title": "Slovakia (SVK), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./svn/catalog.json",
+      "type": "application/json",
+      "title": "Slovenia (SVN), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./swe/catalog.json",
+      "type": "application/json",
+      "title": "Sweden (SWE), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./swz/catalog.json",
+      "type": "application/json",
+      "title": "Eswatini (SWZ), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./sxm/catalog.json",
+      "type": "application/json",
+      "title": "Sint Maarten (Dutch part) (SXM), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./syc/catalog.json",
+      "type": "application/json",
+      "title": "Seychelles (SYC), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./syr/catalog.json",
+      "type": "application/json",
+      "title": "Syrian Arab Republic (SYR), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./tca/catalog.json",
+      "type": "application/json",
+      "title": "Turks and Caicos Islands (TCA), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./tcd/catalog.json",
+      "type": "application/json",
+      "title": "Chad (TCD), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./tgo/catalog.json",
+      "type": "application/json",
+      "title": "Togo (TGO), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./tha/catalog.json",
+      "type": "application/json",
+      "title": "Thailand (THA), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./tjk/catalog.json",
+      "type": "application/json",
+      "title": "Tajikistan (TJK), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./tkl/catalog.json",
+      "type": "application/json",
+      "title": "Tokelau (TKL), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./tkm/catalog.json",
+      "type": "application/json",
+      "title": "Turkmenistan (TKM), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./tls/catalog.json",
+      "type": "application/json",
+      "title": "Timor-Leste (TLS), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./ton/catalog.json",
+      "type": "application/json",
+      "title": "Tonga (TON), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./tto/catalog.json",
+      "type": "application/json",
+      "title": "Trinidad and Tobago (TTO), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./tun/catalog.json",
+      "type": "application/json",
+      "title": "Tunisia (TUN), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./tur/catalog.json",
+      "type": "application/json",
+      "title": "Türkiye (TUR), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./tuv/catalog.json",
+      "type": "application/json",
+      "title": "Tuvalu (TUV), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./twn/catalog.json",
+      "type": "application/json",
+      "title": "Taiwan, Province of China (TWN), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./tza/catalog.json",
+      "type": "application/json",
+      "title": "Tanzania, United Republic of (TZA), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./uga/catalog.json",
+      "type": "application/json",
+      "title": "Uganda (UGA), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./ukr/catalog.json",
+      "type": "application/json",
+      "title": "Ukraine (UKR), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./ury/catalog.json",
+      "type": "application/json",
+      "title": "Uruguay (URY), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./usa/catalog.json",
+      "type": "application/json",
+      "title": "United States (USA), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./uzb/catalog.json",
+      "type": "application/json",
+      "title": "Uzbekistan (UZB), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./vct/catalog.json",
+      "type": "application/json",
+      "title": "Saint Vincent and the Grenadines (VCT), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./ven/catalog.json",
+      "type": "application/json",
+      "title": "Venezuela, Bolivarian Republic of (VEN), 15 years"
+    },
+    {
+      "rel": "child",
+      "href": "./vgb/catalog.json",
+      "type": "application/json",
+      "title": "Virgin Islands, British (VGB), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./vir/catalog.json",
+      "type": "application/json",
+      "title": "Virgin Islands, U.S. (VIR), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./vnm/catalog.json",
+      "type": "application/json",
+      "title": "Viet Nam (VNM), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./vut/catalog.json",
+      "type": "application/json",
+      "title": "Vanuatu (VUT), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./wlf/catalog.json",
+      "type": "application/json",
+      "title": "Wallis and Futuna (WLF), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./wsm/catalog.json",
+      "type": "application/json",
+      "title": "Samoa (WSM), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./yem/catalog.json",
+      "type": "application/json",
+      "title": "Yemen (YEM), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./zaf/catalog.json",
+      "type": "application/json",
+      "title": "South Africa (ZAF), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./zmb/catalog.json",
+      "type": "application/json",
+      "title": "Zambia (ZMB), 16 years"
+    },
+    {
+      "rel": "child",
+      "href": "./zwe/catalog.json",
+      "type": "application/json",
+      "title": "Zimbabwe (ZWE), 16 years"
+    },
+    {
+      "rel": "related",
+      "href": "../population-100m/collection.json",
+      "type": "application/json",
+      "title": "WorldPop population counts, 100 m, by country (R2025A)"
+    },
+    {
+      "rel": "related",
+      "href": "../age-sex-1km/collection.json",
+      "type": "application/json",
+      "title": "WorldPop age and sex structures, 1 km, by country (R2025A)"
+    },
+    {
+      "rel": "alternate",
+      "href": "https://browser.portolan-sdi.org/#/external/data.source.coop/portolan-mirrors/worldpop/age-sex-100m/collection.json",
+      "type": "text/html",
+      "title": "Open in the data browser"
+    },
+    {
+      "rel": "vcs",
+      "href": "https://github.com/portolan-mirrors/worldpop",
+      "type": "text/html",
+      "title": "Source repository"
+    },
+    {
+      "rel": "issues",
+      "href": "https://github.com/portolan-mirrors/worldpop/issues",
+      "type": "text/html",
+      "title": "Report a problem"
+    },
+    {
+      "rel": "about",
+      "href": "https://source.coop/portolan-mirrors/worldpop",
+      "type": "text/html",
+      "title": "Hosting repository on Source Cooperative"
+    }
+  ],
+  "assets": {
+    "items": {
+      "href": "./items.parquet",
+      "type": "application/vnd.apache.parquet",
+      "roles": [
+        "collection-mirror"
+      ],
+      "title": "Item index (stac-geoparquet)",
+      "description": "Every item of this collection, one row per country and year. Query this rather than crawling the item JSON.",
+      "file:size": 3218104,
+      "file:checksum": "122063b9f9054a2ed4fc02daf9f29b86b6afb9044d1c662b00bb896542a90b884483"
+    },
+    "overview": {
+      "href": "./overview.tif",
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "roles": [
+        "overview",
+        "visual"
+      ],
+      "title": "Children under five per 1 km cell, 2025: global overview built by this mirror",
+      "description": "An 8-bit RGBA picture of the sum of WorldPop's 2025 global mosaics for total ages 0-12 months and 1-4 years (1 km), in the legend colours of the default style, with alpha 0 where the source has no data. Built by tools/make_overview.py. Its pixels are colours, not counts: use the rasters for analysis.",
+      "file:size": 46841986,
+      "file:checksum": "1220ce4f38d5a59afffcd2f3619c9d7b8880fbdb434774f38226b284c4a271d60aba",
+      "datetime": "2025-01-01T00:00:00Z",
+      "proj:code": "EPSG:4326",
+      "proj:shape": [
+        17280,
+        43200
+      ],
+      "proj:transform": [
+        0.008333333333333333,
+        0.0,
+        -180.0,
+        0.0,
+        -0.008333333333333333,
+        84.0
+      ],
+      "data_type": "uint8",
+      "bands": [
+        {
+          "name": "red",
+          "description": "Red of the legend colour"
+        },
+        {
+          "name": "green",
+          "description": "Green of the legend colour"
+        },
+        {
+          "name": "blue",
+          "description": "Blue of the legend colour"
+        },
+        {
+          "name": "alpha",
+          "description": "255 where the source has a value, 0 where it has no data"
+        }
+      ]
+    },
+    "style": {
+      "href": "./styles/default.json",
+      "type": "application/vnd.mapbox.style+json",
+      "roles": [
+        "style",
+        "default"
+      ],
+      "title": "Children under five per 1 km cell, 2025, in seven classes",
+      "description": "MapLibre style over this collection's overview COG (cog:// protocol), with the legend in its metadata.",
+      "file:size": 1926,
+      "file:checksum": "12206ba476aa7246e2b98c0b9a59bd6bd47ba94cecdc241bf0b0544653123b3149c7"
+    },
+    "thumbnail": {
+      "href": "./thumbnail.png",
+      "type": "image/png",
+      "roles": [
+        "thumbnail"
+      ],
+      "title": "Thumbnail",
+      "description": "Southern Nigeria: the 2025 under-five overview over Esri World Light Gray.",
+      "file:size": 230091,
+      "file:checksum": "1220ce4cfa611b5416745054766cbebc7cc4aaa32121884a2d894f24ca83fc252e9c"
+    },
+    "release-statement": {
+      "href": "https://data.worldpop.org/repo/prj/Global_2015_2030/R2025A/doc/Global2_Release_Statement_R2025A_v1.pdf",
+      "type": "application/pdf",
+      "roles": [
+        "metadata"
+      ],
+      "title": "R2025A release statement (WorldPop, PDF)",
+      "description": "How the Global2 R2025A data were made, the file naming key, limitations and use recommendations.",
+      "file:size": 568633,
+      "file:checksum": "12201a23e31f49102b599026f29a8a36d62b5507d36131bd37b66ba834b5ad24f243"
+    },
+    "census-sources": {
+      "href": "https://data.worldpop.org/repo/prj/Global_2015_2030/R2025A/doc/census/global2_census_data_sources_R2025A_v1.xlsx",
+      "type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "roles": [
+        "metadata"
+      ],
+      "title": "Census input sources per country (WorldPop, XLSX)",
+      "description": "The census and projection inputs WorldPop used for each country.",
+      "file:size": 84201,
+      "file:checksum": "1220de7617ef902fa317cea050833213dea0bcabd25c0be19409e447a79f27784196"
+    }
+  }
+}

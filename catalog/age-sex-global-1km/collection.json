@@ -1,0 +1,1058 @@
+{
+  "type": "Collection",
+  "stac_version": "1.1.0",
+  "stac_extensions": [
+    "https://schemas.portolan-sdi.org/portolan/v0.3.0/schema.json",
+    "https://stac-extensions.github.io/item-assets/v1.0.0/schema.json",
+    "https://stac-extensions.github.io/file/v2.1.0/schema.json",
+    "https://stac-extensions.github.io/projection/v2.0.0/schema.json",
+    "https://stac-extensions.github.io/scientific/v1.0.0/schema.json",
+    "https://stac-extensions.github.io/contacts/v1.0.0/schema.json"
+  ],
+  "id": "age-sex-global-1km",
+  "title": "WorldPop global age and sex mosaics, 1 km (R2025A)",
+  "description": "WorldPop's R2025A global age and sex mosaics at about 1 km: for each year from 2015 to 2030, 60 GeoTIFFs (male, female and total for 20 age groups) linked in place. These mosaics are on the WorldPop Hub but not in its STAC API. The rasters stay on data.worldpop.org, which serves whole files only: it ignores HTTP Range requests and sends no CORS headers, so download a file before you read it. Read the [agent guide](AGENTS.md) before you query.",
+  "keywords": [
+    "age structure",
+    "sex structure",
+    "global mosaic",
+    "1 km",
+    "WorldPop",
+    "R2025A"
+  ],
+  "license": "CC-BY-4.0",
+  "providers": [
+    {
+      "name": "WorldPop, University of Southampton",
+      "roles": [
+        "producer",
+        "licensor"
+      ],
+      "url": "https://www.worldpop.org",
+      "description": "Produced the R2025A Global2 demographic data and publishes it on data.worldpop.org and in its STAC API."
+    },
+    {
+      "name": "Portolan Mirrors",
+      "roles": [
+        "host"
+      ],
+      "url": "https://source.coop/portolan-mirrors/worldpop",
+      "email": "nissim@radiant.earth",
+      "description": "Maintains this mirror's STAC, item index, overviews and docs. The rasters stay on data.worldpop.org."
+    }
+  ],
+  "contacts": [
+    {
+      "name": "Portolan Mirrors",
+      "organization": "Portolan Mirrors",
+      "roles": [
+        "maintainer"
+      ],
+      "emails": [
+        {
+          "value": "nissim@radiant.earth"
+        }
+      ]
+    }
+  ],
+  "extent": {
+    "spatial": {
+      "bbox": [
+        [
+          -180.0,
+          -60.0,
+          180.0,
+          84.0
+        ]
+      ]
+    },
+    "temporal": {
+      "interval": [
+        [
+          "2015-01-01T00:00:00Z",
+          "2030-01-01T00:00:00Z"
+        ]
+      ]
+    }
+  },
+  "updated": "2026-12-25T08:27:09Z",
+  "worldpop:source_updated": "2026-01-21T17:20:50Z",
+  "sci:doi": "10.5258/SOTON/WP00846",
+  "sci:citation": "Bondarenko M., Priyatikanto R., Tejedor-Garavito N., Zhang W., McKeen T., Cunningham A., Woods T., Hilton J., Cihan D., Nosatiuk B., Brinkhoff T., Tatem A., Sorichetta A.. 2025. The spatial distribution of population broken down by gender and age groupings in 2015-2030 at a resolution of 30 arc (approximately 1km at the equator) R2025A version v1. Global Demographic Data Project - Funded by The Bill and Melinda Gates Foundation (INV-045237). WorldPop - School of Geography and Environmental Science, University of Southampton. DOI:10.5258/SOTON/WP00846",
+  "summaries": {
+    "worldpop:year": [
+      2015,
+      2016,
+      2017,
+      2018,
+      2019,
+      2020,
+      2021,
+      2022,
+      2023,
+      2024,
+      2025,
+      2026,
+      2027,
+      2028,
+      2029,
+      2030
+    ],
+    "worldpop:release": [
+      "R2025A"
+    ]
+  },
+  "item_assets": {
+    "female_00": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999,
+      "unit": "people per cell",
+      "title": "Female, 0 to 12 months"
+    },
+    "female_01": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999,
+      "unit": "people per cell",
+      "title": "Female, 1 to 4 years"
+    },
+    "female_05": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999,
+      "unit": "people per cell",
+      "title": "Female, 5 to 9 years"
+    },
+    "female_10": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999,
+      "unit": "people per cell",
+      "title": "Female, 10 to 14 years"
+    },
+    "female_15": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999,
+      "unit": "people per cell",
+      "title": "Female, 15 to 19 years"
+    },
+    "female_20": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999,
+      "unit": "people per cell",
+      "title": "Female, 20 to 24 years"
+    },
+    "female_25": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999,
+      "unit": "people per cell",
+      "title": "Female, 25 to 29 years"
+    },
+    "female_30": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999,
+      "unit": "people per cell",
+      "title": "Female, 30 to 34 years"
+    },
+    "female_35": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999,
+      "unit": "people per cell",
+      "title": "Female, 35 to 39 years"
+    },
+    "female_40": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999,
+      "unit": "people per cell",
+      "title": "Female, 40 to 44 years"
+    },
+    "female_45": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999,
+      "unit": "people per cell",
+      "title": "Female, 45 to 49 years"
+    },
+    "female_50": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999,
+      "unit": "people per cell",
+      "title": "Female, 50 to 54 years"
+    },
+    "female_55": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999,
+      "unit": "people per cell",
+      "title": "Female, 55 to 59 years"
+    },
+    "female_60": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999,
+      "unit": "people per cell",
+      "title": "Female, 60 to 64 years"
+    },
+    "female_65": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999,
+      "unit": "people per cell",
+      "title": "Female, 65 to 69 years"
+    },
+    "female_70": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999,
+      "unit": "people per cell",
+      "title": "Female, 70 to 74 years"
+    },
+    "female_75": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999,
+      "unit": "people per cell",
+      "title": "Female, 75 to 79 years"
+    },
+    "female_80": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999,
+      "unit": "people per cell",
+      "title": "Female, 80 to 84 years"
+    },
+    "female_85": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999,
+      "unit": "people per cell",
+      "title": "Female, 85 to 89 years"
+    },
+    "female_90": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999,
+      "unit": "people per cell",
+      "title": "Female, 90 years and over"
+    },
+    "male_00": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999,
+      "unit": "people per cell",
+      "title": "Male, 0 to 12 months"
+    },
+    "male_01": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999,
+      "unit": "people per cell",
+      "title": "Male, 1 to 4 years"
+    },
+    "male_05": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999,
+      "unit": "people per cell",
+      "title": "Male, 5 to 9 years"
+    },
+    "male_10": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999,
+      "unit": "people per cell",
+      "title": "Male, 10 to 14 years"
+    },
+    "male_15": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999,
+      "unit": "people per cell",
+      "title": "Male, 15 to 19 years"
+    },
+    "male_20": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999,
+      "unit": "people per cell",
+      "title": "Male, 20 to 24 years"
+    },
+    "male_25": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999,
+      "unit": "people per cell",
+      "title": "Male, 25 to 29 years"
+    },
+    "male_30": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999,
+      "unit": "people per cell",
+      "title": "Male, 30 to 34 years"
+    },
+    "male_35": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999,
+      "unit": "people per cell",
+      "title": "Male, 35 to 39 years"
+    },
+    "male_40": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999,
+      "unit": "people per cell",
+      "title": "Male, 40 to 44 years"
+    },
+    "male_45": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999,
+      "unit": "people per cell",
+      "title": "Male, 45 to 49 years"
+    },
+    "male_50": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999,
+      "unit": "people per cell",
+      "title": "Male, 50 to 54 years"
+    },
+    "male_55": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999,
+      "unit": "people per cell",
+      "title": "Male, 55 to 59 years"
+    },
+    "male_60": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999,
+      "unit": "people per cell",
+      "title": "Male, 60 to 64 years"
+    },
+    "male_65": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999,
+      "unit": "people per cell",
+      "title": "Male, 65 to 69 years"
+    },
+    "male_70": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999,
+      "unit": "people per cell",
+      "title": "Male, 70 to 74 years"
+    },
+    "male_75": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999,
+      "unit": "people per cell",
+      "title": "Male, 75 to 79 years"
+    },
+    "male_80": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999,
+      "unit": "people per cell",
+      "title": "Male, 80 to 84 years"
+    },
+    "male_85": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999,
+      "unit": "people per cell",
+      "title": "Male, 85 to 89 years"
+    },
+    "male_90": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999,
+      "unit": "people per cell",
+      "title": "Male, 90 years and over"
+    },
+    "total_00": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999,
+      "unit": "people per cell",
+      "title": "Total, 0 to 12 months"
+    },
+    "total_01": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999,
+      "unit": "people per cell",
+      "title": "Total, 1 to 4 years"
+    },
+    "total_05": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999,
+      "unit": "people per cell",
+      "title": "Total, 5 to 9 years"
+    },
+    "total_10": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999,
+      "unit": "people per cell",
+      "title": "Total, 10 to 14 years"
+    },
+    "total_15": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999,
+      "unit": "people per cell",
+      "title": "Total, 15 to 19 years"
+    },
+    "total_20": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999,
+      "unit": "people per cell",
+      "title": "Total, 20 to 24 years"
+    },
+    "total_25": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999,
+      "unit": "people per cell",
+      "title": "Total, 25 to 29 years"
+    },
+    "total_30": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999,
+      "unit": "people per cell",
+      "title": "Total, 30 to 34 years"
+    },
+    "total_35": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999,
+      "unit": "people per cell",
+      "title": "Total, 35 to 39 years"
+    },
+    "total_40": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999,
+      "unit": "people per cell",
+      "title": "Total, 40 to 44 years"
+    },
+    "total_45": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999,
+      "unit": "people per cell",
+      "title": "Total, 45 to 49 years"
+    },
+    "total_50": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999,
+      "unit": "people per cell",
+      "title": "Total, 50 to 54 years"
+    },
+    "total_55": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999,
+      "unit": "people per cell",
+      "title": "Total, 55 to 59 years"
+    },
+    "total_60": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999,
+      "unit": "people per cell",
+      "title": "Total, 60 to 64 years"
+    },
+    "total_65": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999,
+      "unit": "people per cell",
+      "title": "Total, 65 to 69 years"
+    },
+    "total_70": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999,
+      "unit": "people per cell",
+      "title": "Total, 70 to 74 years"
+    },
+    "total_75": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999,
+      "unit": "people per cell",
+      "title": "Total, 75 to 79 years"
+    },
+    "total_80": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999,
+      "unit": "people per cell",
+      "title": "Total, 80 to 84 years"
+    },
+    "total_85": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999,
+      "unit": "people per cell",
+      "title": "Total, 85 to 89 years"
+    },
+    "total_90": {
+      "type": "image/tiff; application=geotiff",
+      "roles": [
+        "data",
+        "source"
+      ],
+      "data_type": "float32",
+      "nodata": -99999,
+      "unit": "people per cell",
+      "title": "Total, 90 years and over"
+    }
+  },
+  "links": [
+    {
+      "rel": "root",
+      "href": "../catalog.json",
+      "type": "application/json",
+      "title": "WorldPop R2025A"
+    },
+    {
+      "rel": "parent",
+      "href": "../catalog.json",
+      "type": "application/json",
+      "title": "WorldPop R2025A"
+    },
+    {
+      "rel": "describedby",
+      "href": "./README.md",
+      "type": "text/markdown",
+      "title": "Collection README"
+    },
+    {
+      "rel": "agents",
+      "href": "./AGENTS.md",
+      "type": "text/markdown",
+      "title": "Collection agent guide"
+    },
+    {
+      "rel": "license",
+      "href": "https://creativecommons.org/licenses/by/4.0/",
+      "type": "text/html",
+      "title": "Creative Commons Attribution 4.0 International"
+    },
+    {
+      "rel": "license",
+      "href": "https://hub.worldpop.org/data/licence.txt",
+      "type": "text/plain",
+      "title": "WorldPop's licence statement"
+    },
+    {
+      "rel": "via",
+      "href": "https://hub.worldpop.org/geodata/listing?id=138",
+      "type": "text/html",
+      "title": "This product on the WorldPop Hub"
+    },
+    {
+      "rel": "cite-as",
+      "href": "https://doi.org/10.5258/SOTON/WP00846",
+      "type": "text/html",
+      "title": "DOI 10.5258/SOTON/WP00846"
+    },
+    {
+      "rel": "canonical",
+      "href": "https://api.stac.worldpop.org/",
+      "type": "application/json",
+      "title": "The WorldPop STAC API (it lists the country files, not these mosaics)"
+    },
+    {
+      "rel": "item",
+      "href": "./global_agesex_2015_CN_1km_R2025A_UA_v1/global_agesex_2015_CN_1km_R2025A_UA_v1.json",
+      "type": "application/geo+json",
+      "title": "Global age and sex structures, 2015, 1 km"
+    },
+    {
+      "rel": "item",
+      "href": "./global_agesex_2016_CN_1km_R2025A_UA_v1/global_agesex_2016_CN_1km_R2025A_UA_v1.json",
+      "type": "application/geo+json",
+      "title": "Global age and sex structures, 2016, 1 km"
+    },
+    {
+      "rel": "item",
+      "href": "./global_agesex_2017_CN_1km_R2025A_UA_v1/global_agesex_2017_CN_1km_R2025A_UA_v1.json",
+      "type": "application/geo+json",
+      "title": "Global age and sex structures, 2017, 1 km"
+    },
+    {
+      "rel": "item",
+      "href": "./global_agesex_2018_CN_1km_R2025A_UA_v1/global_agesex_2018_CN_1km_R2025A_UA_v1.json",
+      "type": "application/geo+json",
+      "title": "Global age and sex structures, 2018, 1 km"
+    },
+    {
+      "rel": "item",
+      "href": "./global_agesex_2019_CN_1km_R2025A_UA_v1/global_agesex_2019_CN_1km_R2025A_UA_v1.json",
+      "type": "application/geo+json",
+      "title": "Global age and sex structures, 2019, 1 km"
+    },
+    {
+      "rel": "item",
+      "href": "./global_agesex_2020_CN_1km_R2025A_UA_v1/global_agesex_2020_CN_1km_R2025A_UA_v1.json",
+      "type": "application/geo+json",
+      "title": "Global age and sex structures, 2020, 1 km"
+    },
+    {
+      "rel": "item",
+      "href": "./global_agesex_2021_CN_1km_R2025A_UA_v1/global_agesex_2021_CN_1km_R2025A_UA_v1.json",
+      "type": "application/geo+json",
+      "title": "Global age and sex structures, 2021, 1 km"
+    },
+    {
+      "rel": "item",
+      "href": "./global_agesex_2022_CN_1km_R2025A_UA_v1/global_agesex_2022_CN_1km_R2025A_UA_v1.json",
+      "type": "application/geo+json",
+      "title": "Global age and sex structures, 2022, 1 km"
+    },
+    {
+      "rel": "item",
+      "href": "./global_agesex_2023_CN_1km_R2025A_UA_v1/global_agesex_2023_CN_1km_R2025A_UA_v1.json",
+      "type": "application/geo+json",
+      "title": "Global age and sex structures, 2023, 1 km"
+    },
+    {
+      "rel": "item",
+      "href": "./global_agesex_2024_CN_1km_R2025A_UA_v1/global_agesex_2024_CN_1km_R2025A_UA_v1.json",
+      "type": "application/geo+json",
+      "title": "Global age and sex structures, 2024, 1 km"
+    },
+    {
+      "rel": "item",
+      "href": "./global_agesex_2025_CN_1km_R2025A_UA_v1/global_agesex_2025_CN_1km_R2025A_UA_v1.json",
+      "type": "application/geo+json",
+      "title": "Global age and sex structures, 2025, 1 km"
+    },
+    {
+      "rel": "item",
+      "href": "./global_agesex_2026_CN_1km_R2025A_UA_v1/global_agesex_2026_CN_1km_R2025A_UA_v1.json",
+      "type": "application/geo+json",
+      "title": "Global age and sex structures, 2026, 1 km"
+    },
+    {
+      "rel": "item",
+      "href": "./global_agesex_2027_CN_1km_R2025A_UA_v1/global_agesex_2027_CN_1km_R2025A_UA_v1.json",
+      "type": "application/geo+json",
+      "title": "Global age and sex structures, 2027, 1 km"
+    },
+    {
+      "rel": "item",
+      "href": "./global_agesex_2028_CN_1km_R2025A_UA_v1/global_agesex_2028_CN_1km_R2025A_UA_v1.json",
+      "type": "application/geo+json",
+      "title": "Global age and sex structures, 2028, 1 km"
+    },
+    {
+      "rel": "item",
+      "href": "./global_agesex_2029_CN_1km_R2025A_UA_v1/global_agesex_2029_CN_1km_R2025A_UA_v1.json",
+      "type": "application/geo+json",
+      "title": "Global age and sex structures, 2029, 1 km"
+    },
+    {
+      "rel": "item",
+      "href": "./global_agesex_2030_CN_1km_R2025A_UA_v1/global_agesex_2030_CN_1km_R2025A_UA_v1.json",
+      "type": "application/geo+json",
+      "title": "Global age and sex structures, 2030, 1 km"
+    },
+    {
+      "rel": "related",
+      "href": "../age-sex-1km/collection.json",
+      "type": "application/json",
+      "title": "WorldPop age and sex structures, 1 km, by country (R2025A)"
+    },
+    {
+      "rel": "related",
+      "href": "../global-population-1km/collection.json",
+      "type": "application/json",
+      "title": "WorldPop global population mosaics, 1 km (R2025A), as COGs"
+    },
+    {
+      "rel": "alternate",
+      "href": "https://browser.portolan-sdi.org/#/external/data.source.coop/portolan-mirrors/worldpop/age-sex-global-1km/collection.json",
+      "type": "text/html",
+      "title": "Open in the data browser"
+    },
+    {
+      "rel": "vcs",
+      "href": "https://github.com/portolan-mirrors/worldpop",
+      "type": "text/html",
+      "title": "Source repository"
+    },
+    {
+      "rel": "issues",
+      "href": "https://github.com/portolan-mirrors/worldpop/issues",
+      "type": "text/html",
+      "title": "Report a problem"
+    },
+    {
+      "rel": "about",
+      "href": "https://source.coop/portolan-mirrors/worldpop",
+      "type": "text/html",
+      "title": "Hosting repository on Source Cooperative"
+    }
+  ],
+  "assets": {
+    "items": {
+      "href": "./items.parquet",
+      "type": "application/vnd.apache.parquet",
+      "roles": [
+        "collection-mirror"
+      ],
+      "title": "Item index (stac-geoparquet)",
+      "description": "Every item of this collection, one row per year. Query this rather than crawling the item JSON.",
+      "file:size": 265523,
+      "file:checksum": "122082fe61609803a9c8e8eb5b8f908397ca61d449d3c228ed872b96fca097cb188b"
+    },
+    "overview": {
+      "href": "./overview.tif",
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "roles": [
+        "overview",
+        "visual"
+      ],
+      "title": "Children under five per 1 km cell, 2025: global overview built by this mirror",
+      "description": "An 8-bit RGBA picture of the sum of WorldPop's 2025 global mosaics for total ages 0-12 months and 1-4 years (1 km), in the legend colours of the default style, with alpha 0 where the source has no data. Built by tools/make_overview.py. Its pixels are colours, not counts: use the rasters for analysis.",
+      "file:size": 46841986,
+      "file:checksum": "1220ce4f38d5a59afffcd2f3619c9d7b8880fbdb434774f38226b284c4a271d60aba",
+      "datetime": "2025-01-01T00:00:00Z",
+      "proj:code": "EPSG:4326",
+      "proj:shape": [
+        17280,
+        43200
+      ],
+      "proj:transform": [
+        0.008333333333333333,
+        0.0,
+        -180.0,
+        0.0,
+        -0.008333333333333333,
+        84.0
+      ],
+      "data_type": "uint8",
+      "bands": [
+        {
+          "name": "red",
+          "description": "Red of the legend colour"
+        },
+        {
+          "name": "green",
+          "description": "Green of the legend colour"
+        },
+        {
+          "name": "blue",
+          "description": "Blue of the legend colour"
+        },
+        {
+          "name": "alpha",
+          "description": "255 where the source has a value, 0 where it has no data"
+        }
+      ]
+    },
+    "style": {
+      "href": "./styles/default.json",
+      "type": "application/vnd.mapbox.style+json",
+      "roles": [
+        "style",
+        "default"
+      ],
+      "title": "Children under five per 1 km cell, 2025, in seven classes",
+      "description": "MapLibre style over this collection's overview COG (cog:// protocol), with the legend in its metadata.",
+      "file:size": 1923,
+      "file:checksum": "12204288440d349bdc5eca9267bb2d1c12a86e25b9324e9b9fc3e473a68accee7bf9"
+    },
+    "thumbnail": {
+      "href": "./thumbnail.png",
+      "type": "image/png",
+      "roles": [
+        "thumbnail"
+      ],
+      "title": "Thumbnail",
+      "description": "The Yangtze delta and eastern China: the 2025 under-five overview over Esri World Light Gray.",
+      "file:size": 200450,
+      "file:checksum": "12206cd0eb89c4880215abee8268ca1b72a0cab04bf32422ff4a7814b7233bb1a597"
+    },
+    "release-statement": {
+      "href": "https://data.worldpop.org/repo/prj/Global_2015_2030/R2025A/doc/Global2_Release_Statement_R2025A_v1.pdf",
+      "type": "application/pdf",
+      "roles": [
+        "metadata"
+      ],
+      "title": "R2025A release statement (WorldPop, PDF)",
+      "description": "How the Global2 R2025A data were made, the file naming key, limitations and use recommendations.",
+      "file:size": 568633,
+      "file:checksum": "12201a23e31f49102b599026f29a8a36d62b5507d36131bd37b66ba834b5ad24f243"
+    },
+    "census-sources": {
+      "href": "https://data.worldpop.org/repo/prj/Global_2015_2030/R2025A/doc/census/global2_census_data_sources_R2025A_v1.xlsx",
+      "type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "roles": [
+        "metadata"
+      ],
+      "title": "Census input sources per country (WorldPop, XLSX)",
+      "description": "The census and projection inputs WorldPop used for each country.",
+      "file:size": 84201,
+      "file:checksum": "1220de7617ef902fa317cea050833213dea0bcabd25c0be19409e447a79f27784196"
+    }
+  }
+}
