@@ -63,18 +63,20 @@ def localize(code: str, lang: str) -> str:
                   lambda m: (local if lang == "sql" else f"file://{local}") + m.group(1), code)
 
 
-def run_sql(code: str) -> list:
+def run_sql(code: str) -> tuple[list, bool]:
+    """The last statement's rows, and whether any statement returned a NULL."""
     con = duckdb.connect()
     con.sql("INSTALL httpfs; LOAD httpfs;")
     statements = [s.strip() for s in code.split(";") if s.strip()
                   and not all(line.strip().startswith("--") for line in s.strip().splitlines())]
-    result = []
+    result, nulls = [], False
     for stmt in statements:
         rel = con.sql(stmt)
         if rel is not None:
             result = rel.fetchall()
+            nulls |= any(v is None for row in result for v in row)
             print("    " + repr(result[:3])[:300])
-    return result
+    return result, nulls
 
 
 COUNTRY_SQL = re.compile(
@@ -111,9 +113,10 @@ for path in docs():
                 continue
         print(f"run {where}")
         ran += 1
+        result, nulls = [], False
         try:
             if lang == "sql":
-                result = run_sql(code)
+                result, nulls = run_sql(code)
                 rows = len(result)
             else:
                 rows = run_python(code)
@@ -122,7 +125,7 @@ for path in docs():
             continue
         if rows == 0 and not allow_empty:
             failures.append(f"{where}: returned no rows")
-        if lang == "sql" and not allow_null and any(v is None for row in result for v in row):
+        if lang == "sql" and not allow_null and nulls:
             failures.append(f"{where}: returned a NULL (a missing asset?)")
         expected = country_items(path) if lang == "sql" else None
         if expected is not None and {r[1] for r in result} != expected:
