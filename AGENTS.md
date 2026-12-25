@@ -86,12 +86,14 @@ twice, a Hub file named for another year, and an API that lists fewer than
 
 CI publishes: `.github/workflows/sync.yml` and `.github/workflows/publish.yml`
 (on every push to main, while that commit is still the tip), both with the
-org's OIDC role. To publish by hand from the VM:
+org's OIDC role. To publish by hand from the VM, use the `source-coop-proxy`
+AWS profile, whose `credential_process` refreshes the Source Cooperative
+credentials during a long upload. Do not export `source-coop creds` into the
+shell: those variables send the tools to AWS S3 instead of the gateway.
 
 ```bash
-eval "$(~/.cargo/bin/source-coop creds --format env)"
-env -u AWS_PROFILE .venv/bin/python tools/publish.py --via-proxy --confirm \
-  && env -u AWS_PROFILE .venv/bin/python tools/publish_state.py --via-proxy --confirm
+AWS_PROFILE=source-coop-proxy .venv/bin/python tools/publish.py --via-proxy --confirm \
+  && AWS_PROFILE=source-coop-proxy .venv/bin/python tools/publish_state.py --via-proxy --confirm
 ```
 
 `tools/publish.py` runs `tools/preflight.py` first, uploads only changed

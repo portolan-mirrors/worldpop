@@ -64,7 +64,7 @@ THUMB_FRAMES = {
     "global-population-1km": (6.0, 48.5, 18.0),
     "age-sex-100m": (6.0, 7.5, 9.0),
     "age-sex-1km": (33.0, -0.5, 14.0),
-    "age-sex-global-1km": (108.0, 0.0, 30.0),
+    "age-sex-global-1km": (115.0, 32.0, 14.0),
     "degree-of-urbanisation": (-99.3, 19.6, 5.0),
 }
 
@@ -623,7 +623,8 @@ def download_line() -> list[str]:
     if not f.get("rwa_u5_bytes"):
         return []
     return [f"The script downloads {f['rwa_u5_bytes'] / 1e6:.0f} MB (two bands) for Rwanda. The "
-            f"largest band of the collection is {f['max_band_bytes'] / 1e6:,.0f} MB."]
+            f"largest band of the collection is {f['max_band_bytes'] / 1e6:,.0f} MB. When this "
+            "mirror ran it in December 2026, it printed `Gasabo, 2025, under five: 132,506`."]
 
 
 def gaps_line(cid: str) -> list[str]:
@@ -661,7 +662,7 @@ def _agents_pop100():
         "## Recipes",
         "",
         "```sql",
-        "-- National totals need the pixels, but the API's per-file statistics are in the index:",
+        "-- WorldPop's per-file statistics, from the index (a national total needs the pixels):",
         "SELECT \"worldpop:iso3\" AS iso3, \"worldpop:year\" AS year,",
         "       assets.data.statistics.maximum AS max_people_per_cell",
         f"FROM read_parquet('{items_url('population-100m')}')",
@@ -673,6 +674,7 @@ def _agents_pop100():
         "# Download one file and print its population total (Malta, 2020).",
         "# The nodata cells (-99999) are masked, so the sum counts people only.",
         "# The commands are chained: a failed download stops before the read.",
+        "# It printed 514526 when this mirror ran it in December 2026.",
         "curl -fsS --retry 6 --retry-delay 15 -o mlt_2020.tif.part https://data.worldpop.org/GIS/"
         "Population/Global_2015_2030/R2025A/2020/MLT/v1/100m/constrained/mlt_pop_2020_CN_100m_R2025A_v1.tif \\",
         "  && mv mlt_2020.tif.part mlt_2020.tif \\",
@@ -983,7 +985,7 @@ def root_readme(state: dict, report: dict) -> str:
         "\"242 countries globally, providing age and sex-structured annual estimates for the period "
         "2015-2030\" ([release statement](" + RELEASE_STATEMENT + ")). A grid like this answers questions "
         "such as how many children under five live in a district, which the "
-        "[age and sex agent guide](./age-sex-100m/README.md#quickstart-children-under-five-in-one-district) "
+        "[100 m age and sex README](./age-sex-100m/README.md#quickstart-children-under-five-in-one-district) "
         "works through.",
         "",
         "This catalog mirrors the release from WorldPop's own "

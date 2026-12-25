@@ -75,7 +75,9 @@ def render(cdir: Path) -> float:
     if cover < MIN_COVER:
         raise SystemExit(f"{cdir.name}: only {cover:.0%} of the frame is coloured; "
                          "keeping the previous thumbnail")
-    Image.fromarray(img.astype(np.uint8)).save(cdir / "thumbnail.png", optimize=True)
+    # A 128-colour palette keeps each PNG near 230 KB instead of 700 KB in git.
+    Image.fromarray(img.astype(np.uint8)).convert("RGB").quantize(
+        128, method=Image.Quantize.MEDIANCUT).save(cdir / "thumbnail.png", optimize=True)
     print(f"{cdir.name}: {place}, {cover:.0%} coloured")
     return cover
 
